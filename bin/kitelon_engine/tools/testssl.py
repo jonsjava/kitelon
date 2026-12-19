@@ -70,6 +70,7 @@ def run_testssl(ctx: ScanContext, host: str, port: int, output_json: Path) -> bo
         return False
 
     log_out = output_json.with_suffix(".log")
+    output_json.parent.mkdir(parents=True, exist_ok=True)
     args = [
         "bash",
         str(testssl_bin),
@@ -86,5 +87,15 @@ def run_testssl(ctx: ScanContext, host: str, port: int, output_json: Path) -> bo
     ]
     ctx.log(f"running testssl on {host}:{port}")
     proc = run_cmd(args, timeout=3600)
-    output_json.parent.mkdir(parents=True, exist_ok=True)
-    return proc.returncode == 0 and output_json.is_file()
+    if proc.returncode == 0 and output_json.is_file():
+        return True
+    tail = _tail(proc.stderr) or _tail(proc.stdout)
+    missing = "" if output_json.is_file() else ", no JSON written"
+    msg = f"testssl failed on {host}:{port} (exit {proc.returncode}{missing})"
+    ctx.log(f"{msg}: {tail}" if tail else msg)
+    return False
+
+
+def _tail(text: str | None, lines: int = 5) -> str:
+    kept = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    return " | ".join(kept[-lines:])
