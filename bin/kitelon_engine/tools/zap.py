@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import FindingWriter
 from kitelon_engine.tools.base import hostname_from_url
 
 
@@ -22,7 +21,7 @@ def import_zap_json(ctx: ScanContext, path: Path, *, default_host: str | None = 
     else:
         site_alerts = data.get("alerts", [])
 
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     count = 0
     for alert in site_alerts:
         if not isinstance(alert, dict):

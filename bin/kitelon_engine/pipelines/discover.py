@@ -38,6 +38,8 @@ def run(ctx: ScanContext) -> int:
             target=host,
             mode="normal",
             workspace=ctx.workspace,
+            job_id=ctx.job_id,
+            scan_id=ctx.scan_id,
             options={**ctx.options, "fullportscan": False},
         )
         simple.normal(sub_ctx)

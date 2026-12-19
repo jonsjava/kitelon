@@ -5,7 +5,6 @@ import re
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import FindingWriter
 from kitelon_engine.tools.base import hostname_from_url, run_cmd, tool_path
 
 
@@ -40,7 +39,7 @@ def _import_nikto_json(ctx: ScanContext, url: str, path: Path) -> None:
         data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except json.JSONDecodeError:
         return
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     items = data if isinstance(data, list) else data.get("vulnerabilities", [])
     for item in items:
         if not isinstance(item, dict):
@@ -61,7 +60,7 @@ def _import_nikto_json(ctx: ScanContext, url: str, path: Path) -> None:
 
 def _import_nikto_text(ctx: ScanContext, url: str, path: Path) -> None:
     host = hostname_from_url(url)
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if "+ " not in line and "OSVDB" not in line:
             continue

@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import FindingWriter
 from kitelon_engine.tools.base import hostname_from_url, run_cmd, tool_path
 
 
@@ -32,7 +31,7 @@ def detect_waf(ctx: ScanContext, url: str, output: Path) -> str | None:
     summary = _summarize_waf_output(combined)
     if summary and summary != "None detected":
         host = hostname_from_url(url)
-        FindingWriter(ctx.findings_path).emit_kv(
+        ctx.finding_writer().emit_kv(
             severity="info",
             name="WAF or security edge detected",
             hostname=host,

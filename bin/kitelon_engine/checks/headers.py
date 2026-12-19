@@ -57,13 +57,14 @@ def _note(
     writer.emit(row)
 
 
-def check_headers(ctx: ScanContext, url: str, hostname: str) -> list[Finding]:
+def check_headers(ctx: ScanContext, url: str, hostname: str) -> list[Finding] | None:
+    """Emit missing-header findings. Returns None if the URL couldn't be fetched."""
     headers = _fetch_headers(url)
     if not headers:
-        return []
+        return None
 
     findings: list[Finding] = []
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
 
     if "strict-transport-security" not in headers and url.startswith("https"):
         _note(

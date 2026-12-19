@@ -4,6 +4,14 @@ All notable changes to Kitelon are documented here.
 
 ## [Unreleased]
 
+### Scan runs
+- Each scan now keeps its own record under `loot/workspace/<alias>/runs/<scan_id>/`: `run.json` (target, mode, queue job id, start/finish, status `running`/`completed`/`failed`/`interrupted`), `findings.jsonl` (only this run's findings, each stamped with `scan_id`), and `coverage.jsonl` (which host, port and tool the run covered, and whether the tool actually ran: `ok`, `failed`, `skipped`, `unknown`). This is the groundwork for a findings lifecycle (first/last seen, fixed, reopened) and diffs between scans. See [docs/PIPELINES.md](docs/PIPELINES.md#scan-runs-and-coverage).
+- `--resume` continues the run it resumes instead of starting a new one: a requeued queue job finds the run with its job id; a manual `-rr` continues the workspace's latest run for the same target and mode. `batch-*` and `discover` sub-scans share their parent's run (and job id).
+- A scan stopped with SIGTERM (worker shutdown, upgrade drain) or Ctrl-C is recorded as `interrupted`.
+- The importer writes one `scan_runs` row per run, with new `status`, `job_id`, `coverage_json` and `findings_count` columns (migration `007_scan_run_records`; run `sudo kitelon db migrate`, which the installer does). `scan_runs` are listed newest first by start time. Older loot without `runs/` still imports from `manifest.json`.
+- Run records are archived with the workspace's other loot (`runs/*/*`), so they're included in workspace export ZIPs.
+- The HTTP header check now reports an unreachable URL as not run instead of "no findings".
+
 ## [0.7.1] - 2026-12-19
 
 ### Install / Docker

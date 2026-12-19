@@ -41,6 +41,23 @@ class ScanContext:
         return self.loot_root / "findings.jsonl"
 
     @property
+    def run_dir(self) -> Path:
+        """This run's record directory: loot/workspace/<alias>/runs/<scan_id>/."""
+        from kitelon_engine.runs import run_dir
+
+        return run_dir(self.loot_root, self.scan_id)
+
+    def finding_writer(self):
+        """Writer for the workspace findings.jsonl and this run's findings.jsonl."""
+        from kitelon_engine.findings import FindingWriter
+        from kitelon_engine.runs import RUN_FILE, RUN_FINDINGS
+
+        extra = []
+        if (self.run_dir / RUN_FILE).is_file():
+            extra.append(self.run_dir / RUN_FINDINGS)
+        return FindingWriter(self.findings_path, extra_paths=extra, scan_id=self.scan_id)
+
+    @property
     def manifest_path(self) -> Path:
         return self.loot_root / "manifest.json"
 

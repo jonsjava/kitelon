@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import Finding, FindingWriter
+from kitelon_engine.findings import Finding
 from kitelon_engine.pack_loader import PackError, load_pack
 from kitelon_engine.tools.base import run_cmd, which
 from kitelon_engine.tools.nmap_parse import parse_nmap_services
@@ -180,7 +180,7 @@ def _import_module_output(
     if not output.is_file():
         return
     text = output.read_text(encoding="utf-8", errors="replace")
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     for match in MSF_LINE.finditer(text):
         line = match.group(1).strip()
         if len(line) < 4:

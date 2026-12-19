@@ -22,6 +22,7 @@ class Finding:
     cwe: str = ""
     tags: list[str] | None = None
     metadata: dict[str, Any] | None = None
+    scan_id: str = ""
 
     def __post_init__(self) -> None:
         self.severity = self.severity.lower()
@@ -42,6 +43,8 @@ class Finding:
             data.pop("tags", None)
         if not data.get("metadata"):
             data.pop("metadata", None)
+        if not data.get("scan_id"):
+            data.pop("scan_id", None)
         return data
 
     def to_jsonl(self) -> str:
@@ -49,13 +52,31 @@ class Finding:
 
 
 class FindingWriter:
-    def __init__(self, path: Path) -> None:
+    """Append findings to ``path`` and to any ``extra_paths`` (e.g. a run's file).
+
+    With ``scan_id`` set, findings that don't carry one are stamped with it.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        extra_paths: list[Path] | tuple[Path, ...] = (),
+        scan_id: str = "",
+    ) -> None:
         self.path = path
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.paths = [path, *extra_paths]
+        self.scan_id = scan_id
+        for target in self.paths:
+            target.parent.mkdir(parents=True, exist_ok=True)
 
     def emit(self, finding: Finding) -> None:
-        with self.path.open("a", encoding="utf-8") as handle:
-            handle.write(finding.to_jsonl() + "\n")
+        if self.scan_id and not finding.scan_id:
+            finding.scan_id = self.scan_id
+        line = finding.to_jsonl() + "\n"
+        for target in self.paths:
+            with target.open("a", encoding="utf-8") as handle:
+                handle.write(line)
 
     def emit_kv(self, **fields: Any) -> None:
         self.emit(Finding(**fields))

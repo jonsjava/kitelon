@@ -3,7 +3,6 @@
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import FindingWriter
 from kitelon_engine.tools.base import hostname_from_url, run_cmd, tool_path
 
 
@@ -48,7 +47,7 @@ def run_nuclei(
 def _import_nuclei_output(ctx: ScanContext, target_url: str, output: Path) -> None:
     if not output.is_file():
         return
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     host = hostname_from_url(target_url)
     for line in output.read_text(errors="replace").splitlines():
         line = line.strip()

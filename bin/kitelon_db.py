@@ -944,14 +944,19 @@ def insert_scan_run(
     steps_json: list | None = None,
     started_at: str | None = None,
     finished_at: str | None = None,
+    status: str | None = None,
+    job_id: int | None = None,
+    coverage_json: list | None = None,
+    findings_count: int | None = None,
 ) -> None:
     import json
 
     conn.execute(
         """
         INSERT INTO scan_runs(
-            workspace_id, scan_id, mode, target, options_json, steps_json, started_at, finished_at
-        ) VALUES(%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s)
+            workspace_id, scan_id, mode, target, options_json, steps_json, started_at,
+            finished_at, status, job_id, coverage_json, findings_count
+        ) VALUES(%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s, %s::jsonb, %s)
         """,
         (
             workspace_id,
@@ -962,6 +967,10 @@ def insert_scan_run(
             json.dumps(steps_json or []),
             started_at,
             finished_at,
+            status,
+            job_id,
+            json.dumps(coverage_json or []),
+            findings_count,
         ),
     )
 
@@ -1017,7 +1026,7 @@ def list_scan_runs(conn: Any, workspace_id: int, limit: int = 50) -> list[dict[s
         """
         SELECT * FROM scan_runs
         WHERE workspace_id = %s
-        ORDER BY id DESC
+        ORDER BY started_at DESC NULLS LAST, id DESC
         LIMIT %s
         """,
         (workspace_id, limit),

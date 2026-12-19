@@ -23,6 +23,8 @@ def _run_batch(ctx: ScanContext, pipeline_fn, label: str) -> int:
             target=target,
             mode=ctx.mode,
             workspace=ctx.workspace,
+            job_id=ctx.job_id,
+            scan_id=ctx.scan_id,
             options=dict(ctx.options),
         )
         pipeline_fn(sub)

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import Finding, FindingWriter
+from kitelon_engine.findings import Finding
 from kitelon_engine.tools.base import run_cmd, which
 
 
@@ -32,7 +32,7 @@ def _import_enum4linux(ctx: ScanContext, host: str, path: Path) -> None:
         data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except json.JSONDecodeError:
         return
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     for key in ("shares", "users", "groups"):
         items = data.get(key, [])
         if not isinstance(items, list):
@@ -63,7 +63,7 @@ def run_smbmap(ctx: ScanContext, host: str, output: Path) -> bool:
     output.parent.mkdir(parents=True, exist_ok=True)
     text = proc.stdout + proc.stderr
     output.write_text(text, encoding="utf-8", errors="replace")
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     for line in text.splitlines():
         if "READ" in line or "WRITE" in line:
             writer.emit(
@@ -97,7 +97,7 @@ def run_ssh_audit(ctx: ScanContext, host: str, port: int, output: Path) -> bool:
     output.parent.mkdir(parents=True, exist_ok=True)
     text = proc.stdout + proc.stderr
     output.write_text(text, encoding="utf-8", errors="replace")
-    writer = FindingWriter(ctx.findings_path)
+    writer = ctx.finding_writer()
     for line in text.splitlines():
         lower = line.lower()
         if any(k in lower for k in ("fail", "weak", "vulnerable", "deprecated", "[fail]")):
