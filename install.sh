@@ -1013,6 +1013,22 @@ install_go_tools() {
     fi
 }
 
+# Point /usr/local/bin at the Go tools again. pip packages installed after
+# install_go_tools can overwrite these links; pip's httpx client, for example,
+# installs its own /usr/local/bin/httpx over ProjectDiscovery httpx.
+kitelon_relink_go_tools() {
+    local gobin="${KITELON_GOBIN:-${KITELON_GOPATH:-/usr/local/share/kitelon-go}/bin}"
+    local versions_file="$SCRIPT_DIR/conf/go-tool-versions.conf"
+    [[ -f "$versions_file" ]] || versions_file="$INSTALL_DIR/conf/go-tool-versions.conf"
+    [[ -f "$versions_file" ]] || return 0
+    local line tool_path tool_name
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ -z "$line" || "$line" =~ ^# ]] && continue
+        IFS=':' read -r tool_path tool_name <<< "$line"
+        kitelon_link_go_binary "$tool_name" "$gobin/$tool_name"
+    done < "$versions_file"
+}
+
 # Install Python-based tools
 install_python_tools() {
     kl_msg_info "Installing Python-based tools..."
@@ -1890,6 +1906,7 @@ main() {
     install_go_tools || kl_msg_warn "Go tools install had errors (continuing)"
     install_python_tools || kl_msg_warn "Python tools install had errors (continuing)"
     install_additional_tools || kl_msg_warn "Additional tools install had errors (continuing)"
+    kitelon_relink_go_tools
 
     # Web brute-force wordlists (fatal on failure)
     install_wordlists

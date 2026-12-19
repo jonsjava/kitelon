@@ -148,6 +148,8 @@ def web_stack(
                 recursion_depth=1 if depth == "deep" else 0,
                 timeout=_FFUF_TIMEOUT[depth],
             )
+            if not live:
+                ctx.log(f"skipping ffuf on {url}: httpx did not report it live")
             run(live, f"ffuf-{host}-{port}", ffuf_out, ffuf_work)
         else:
             brute_out = manifest.artifact_path("tools", "gobuster", f"{host}-{port}.txt")

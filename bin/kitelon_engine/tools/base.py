@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -7,7 +8,23 @@ from typing import Sequence
 from kitelon_engine.context import ScanContext
 
 
+def _kitelon_gobin() -> Path:
+    gobin = os.environ.get("KITELON_GOBIN")
+    if gobin:
+        return Path(gobin)
+    return Path(os.environ.get("KITELON_GOPATH", "/usr/local/share/kitelon-go")) / "bin"
+
+
 def which(name: str) -> str | None:
+    """Find ``name``, preferring the Go tools install.sh builds into Kitelon's GOBIN.
+
+    Other packages can shadow those tools on PATH. pip's ``httpx`` client, for
+    example, installs an ``httpx`` script in /usr/local/bin over the
+    ProjectDiscovery symlink.
+    """
+    candidate = _kitelon_gobin() / name
+    if candidate.is_file() and os.access(candidate, os.X_OK):
+        return str(candidate)
     return shutil.which(name)
 
 

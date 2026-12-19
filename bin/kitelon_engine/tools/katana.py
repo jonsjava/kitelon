@@ -12,7 +12,7 @@ def build_katana_args(katana: str, url: str, json_out: Path, *, depth: int = 3) 
         katana,
         "-u",
         url,
-        "-json",
+        "-jsonl",
         "-o",
         str(json_out),
         "-silent",
@@ -35,7 +35,9 @@ def crawl_urls(ctx: ScanContext, url: str, output: Path, *, depth: int = 3) -> l
     json_out.parent.mkdir(parents=True, exist_ok=True)
     args = build_katana_args(katana, url, json_out, depth=depth)
     ctx.log(f"running katana on {url} depth={depth}")
-    run_cmd(args, timeout=1800)
+    result = run_cmd(args, timeout=1800)
+    if result.returncode != 0:
+        ctx.log(f"katana exited {result.returncode} on {url}: {(result.stderr or '').strip()[:200]}")
     output.parent.mkdir(parents=True, exist_ok=True)
     urls: list[str] = []
     if json_out.is_file():

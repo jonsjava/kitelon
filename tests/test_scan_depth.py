@@ -441,3 +441,39 @@ def test_ports_quick_forces_quick_depth(tmp_path, monkeypatch):
     )
     simple.ports_quick(_ctx(tmp_path, scan_depth="deep"))
     assert seen["depth"] == "quick"
+
+
+# --- tool lookup prefers Kitelon's GOBIN over PATH -------------------------
+
+
+def test_which_prefers_kitelon_gobin(tmp_path, monkeypatch):
+    from kitelon_engine.tools import base
+
+    gobin = tmp_path / "gobin"
+    pathdir = tmp_path / "path"
+    gobin.mkdir()
+    pathdir.mkdir()
+    for directory in (gobin, pathdir):
+        tool = directory / "httpx"
+        tool.write_text("#!/bin/sh\n", encoding="utf-8")
+        tool.chmod(0o755)
+    monkeypatch.setenv("PATH", str(pathdir))
+    monkeypatch.setenv("KITELON_GOBIN", str(gobin))
+    assert base.which("httpx") == str(gobin / "httpx")
+
+    monkeypatch.setenv("KITELON_GOBIN", str(tmp_path / "missing"))
+    assert base.which("httpx") == str(pathdir / "httpx")
+
+
+def test_katana_uses_jsonl_flag(tmp_path):
+    from kitelon_engine.tools.katana import build_katana_args
+
+    args = build_katana_args("katana", "https://x", tmp_path / "k.json")
+    assert "-jsonl" in args
+    assert "-json" not in args
+
+
+def test_install_relinks_go_tools_after_pip():
+    text = (REPO / "install.sh").read_text(encoding="utf-8")
+    main = text[text.index("\nmain() {"):]
+    assert main.index("install_python_tools") < main.index("kitelon_relink_go_tools")
