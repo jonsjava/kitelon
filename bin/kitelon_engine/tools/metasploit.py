@@ -115,15 +115,14 @@ def _write_resource_script(host: str, port: int, module: str) -> Path:
         "run",
         "exit",
     ]
-    rc_file = tempfile.NamedTemporaryFile(
+    with tempfile.NamedTemporaryFile(
         mode="w",
         prefix="kitelon-msf-",
         suffix=".rc",
         delete=False,
         encoding="utf-8",
-    )
-    rc_file.write("\n".join(lines) + "\n")
-    rc_file.close()
+    ) as rc_file:
+        rc_file.write("\n".join(lines) + "\n")
     return Path(rc_file.name)
 
 

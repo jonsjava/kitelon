@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from kitelon_engine.cli.shell import KitelonShell
@@ -417,7 +418,6 @@ Examples:
 
 
 def _scan(shell: KitelonShell, parts: list[str]) -> None:
-    from kitelon_scan_config import SCAN_MODES, SCAN_OPTIONS
 
     if not parts:
         _out(shell, "scan: queue or run a target scan\n")

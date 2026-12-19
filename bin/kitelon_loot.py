@@ -10,7 +10,6 @@ import html
 import re
 import sys
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -19,16 +18,17 @@ if str(_BIN_DIR) not in sys.path:
     sys.path.insert(0, str(_BIN_DIR))
 
 from kitelon_db import (
+    RISK_WEIGHTS,
     clear_workspace_data,
     db_enabled,
     ensure_workspace,
     fix_loot_workspace_layout,
     get_connection,
     host_vuln_counts,
-    is_workspace_loot_dir,
     insert_domain,
     insert_notification,
     insert_vulnerability,
+    is_workspace_loot_dir,
     list_domains,
     list_hosts,
     list_hosts_by_names,
@@ -40,20 +40,18 @@ from kitelon_db import (
     normalize_severity,
     set_stat,
     stat_value,
-    upsert_host,
     update_host_risk_scores,
-    RISK_WEIGHTS,
+    upsert_host,
 )
-from kitelon_storage import (  # noqa: E402
+from kitelon_env import ENV_REPORT_CSS, build_environments, render_environment_section
+from kitelon_storage import (
     archive_loot_directory,
-    artifact_api_url,
     artifacts_enabled,
     fs_mirror_enabled,
     normalize_rel_path,
     store_artifact,
     store_file_from_disk,
 )
-from kitelon_env import ENV_REPORT_CSS, build_environments, render_environment_section  # noqa: E402
 
 SEVERITY_ORDER = {
     "CRITICAL": 0,
@@ -417,7 +415,7 @@ def import_loot(loot_dir: Path, workspace: str) -> None:
 
     loot_root = loot_dir.parent.parent
     fix_loot_workspace_layout(loot_root)
-    from kitelon_db import confined_workspace_loot_path  # noqa: E402
+    from kitelon_db import confined_workspace_loot_path
 
     canonical = confined_workspace_loot_path(loot_root, workspace)
     if canonical != loot_dir and is_workspace_loot_dir(canonical):
@@ -432,7 +430,7 @@ def import_loot(loot_dir: Path, workspace: str) -> None:
         parse_web_titles(conn, workspace_id, loot_dir)
         parse_findings_jsonl(conn, workspace_id, loot_dir)
         parse_notifications(conn, workspace_id, loot_dir)
-        from kitelon_loot_enrich import (  # noqa: E402
+        from kitelon_loot_enrich import (
             parse_dir_brute,
             parse_httpx_artifacts,
             parse_katana_urls,
@@ -447,7 +445,7 @@ def import_loot(loot_dir: Path, workspace: str) -> None:
         parse_dir_brute(conn, workspace_id, loot_dir)
         parse_katana_urls(conn, workspace_id, loot_dir)
         parse_manifest_scan_run(conn, workspace_id, loot_dir)
-        from kitelon_testssl import import_testssl_findings  # noqa: E402
+        from kitelon_testssl import import_testssl_findings
 
         import_testssl_findings(conn, workspace_id, loot_dir)
         update_host_risk_scores(conn, workspace_id)
@@ -457,7 +455,7 @@ def import_loot(loot_dir: Path, workspace: str) -> None:
             archived = archive_loot_directory(conn, workspace_id, loot_dir)
             log(f"archived {archived} artifact(s) to PostgreSQL")
 
-    from kitelon_testssl import write_ssl_html_report  # noqa: E402
+    from kitelon_testssl import write_ssl_html_report
 
     write_ssl_html_report(loot_dir, workspace)
 
@@ -554,7 +552,7 @@ def vuln_count_badges(counts: dict[str, int]) -> str:
     return " ".join(parts) if parts else "<span class='muted'>-</span>"
 
 
-def risk_score_class(score: int | float | None) -> str:
+def risk_score_class(score: float | None) -> str:
     if score is None:
         return "risk-none"
     try:
@@ -1192,16 +1190,16 @@ def generate_reports(
         return loot_dir / "kitelon-report.html"
     if hostnames:
         html_path, _ = subset_report_paths(loot_dir, hostnames)
-        from kitelon_pentest_report import write_pentest_html_report  # noqa: E402
+        from kitelon_pentest_report import write_pentest_html_report
 
         write_pentest_html_report(loot_dir, workspace, hostnames=hostnames)
         write_html_report(loot_dir, workspace, hostnames=hostnames, output_path=html_path)
         return html_path
     write_host_csv(loot_dir, workspace)
-    from kitelon_testssl import process_testssl_scans  # noqa: E402
+    from kitelon_testssl import process_testssl_scans
 
     process_testssl_scans(loot_dir, workspace)
-    from kitelon_pentest_report import write_pentest_html_report  # noqa: E402
+    from kitelon_pentest_report import write_pentest_html_report
 
     write_pentest_html_report(loot_dir, workspace)
     return write_html_report(loot_dir, workspace)

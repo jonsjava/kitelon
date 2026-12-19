@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 import kitelon_db
 import kitelon_upgrade
-
+import pytest
 
 # --- fakes -------------------------------------------------------------------
 
@@ -232,7 +230,7 @@ def test_recover_leaves_fresh_jobs_alone_even_with_live_process(monkeypatch):
 def test_recover_requeues_local_dead_process_after_grace(monkeypatch):
     count, terminated, conn = _recover(monkeypatch, [_row()])
     assert count == 1 and terminated == []
-    status, _attempts, delay, _args, msg = _requeue_update(conn)
+    _status, _attempts, delay, _args, msg = _requeue_update(conn)
     assert "worker process exited" in msg and delay == 0
 
 
@@ -344,7 +342,7 @@ def _job(i):
 
 
 def test_drain_returns_when_work_finishes(monkeypatch):
-    monkeypatch.setattr(kitelon_upgrade, "local_scan_processes", lambda: [])
+    monkeypatch.setattr(kitelon_upgrade, "local_scan_processes", list)
     queue = FakeQueue([[_job(1)], [_job(1)], []])
     clock = FakeClock()
     rc = kitelon_upgrade.drain(queue, interval=15, sleep=clock.sleep, clock=clock)
@@ -353,7 +351,7 @@ def test_drain_returns_when_work_finishes(monkeypatch):
 
 
 def test_drain_times_out_and_stays_paused(monkeypatch):
-    monkeypatch.setattr(kitelon_upgrade, "local_scan_processes", lambda: [])
+    monkeypatch.setattr(kitelon_upgrade, "local_scan_processes", list)
     queue = FakeQueue([[_job(1)]])
     clock = FakeClock()
     rc = kitelon_upgrade.drain(queue, timeout=40, interval=15, sleep=clock.sleep, clock=clock)
@@ -417,7 +415,7 @@ def marker_dir(tmp_path, monkeypatch):
     path = tmp_path / "scans"
     monkeypatch.setenv("KITELON_SCAN_MARKER_DIR", str(path))
     monkeypatch.setenv("DB_ENABLED", "0")
-    monkeypatch.setattr(kitelon_upgrade, "_proc_table", lambda: [])
+    monkeypatch.setattr(kitelon_upgrade, "_proc_table", list)
     return path
 
 
@@ -436,9 +434,8 @@ def test_scan_guard_registers_scan_for_drains(marker_dir):
 def test_scan_guard_refuses_while_paused(marker_dir):
     kitelon_db.PAUSE_FILE.write_text("x")
     ran = []
-    with pytest.raises(kitelon_upgrade.ScanBlocked):
-        with kitelon_upgrade.local_scan_guard("scan"):
-            ran.append(1)
+    with pytest.raises(kitelon_upgrade.ScanBlocked), kitelon_upgrade.local_scan_guard("scan"):
+        ran.append(1)
     assert ran == [] and list(marker_dir.glob("*.json")) == []
 
 

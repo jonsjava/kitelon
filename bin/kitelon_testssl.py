@@ -9,15 +9,16 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 from urllib.parse import quote
 
 _BIN_DIR = Path(__file__).resolve().parent
 if str(_BIN_DIR) not in sys.path:
     sys.path.insert(0, str(_BIN_DIR))
 
-from kitelon_db import (  # noqa: E402
+from kitelon_db import (
     ensure_workspace,
     get_connection,
     insert_notification,
@@ -27,8 +28,8 @@ from kitelon_db import (  # noqa: E402
     set_stat,
     upsert_host,
 )
-from kitelon_loot import REPORT_CSS, severity_badge  # noqa: E402
-from kitelon_storage import (  # noqa: E402
+from kitelon_loot import REPORT_CSS, severity_badge
+from kitelon_storage import (
     artifact_api_url,
     artifacts_enabled,
     fs_mirror_enabled,
@@ -39,7 +40,7 @@ from kitelon_storage import (  # noqa: E402
 
 SSL_REPORT_INDEX = "reports/ssl-report.html"
 
-from kitelon_env import (  # noqa: E402
+from kitelon_env import (
     SSL_REPORT_CSS,
     SSL_REPORT_INDEX_PDF,
     extract_ssl_rating,
@@ -389,7 +390,6 @@ def _render_host_ssl_page(scan: dict[str, Any], workspace: str) -> str:
 def _render_ssl_index(scans: list[dict[str, Any]], workspace: str) -> str:
     rows: list[str] = []
     for scan in scans:
-        label = _scan_label(scan)
         host = scan.get("target") or "unknown"
         port = scan.get("port") or "443"
         rel = ssl_report_rel_path(host, str(port))
@@ -553,7 +553,7 @@ def _testssl_paths(loot_dir: Path, host: str, port: str) -> tuple[Path, Path]:
 
 def parse_target_port(target: str, port: str | None = None) -> tuple[str, str]:
     text = (target or "").strip()
-    text = re.sub(r"^https?://", "", text, flags=re.I)
+    text = re.sub(r"^https?://", "", text, flags=re.IGNORECASE)
     if "/" in text:
         text = text.split("/", 1)[0]
     if ":" in text and text.count(":") == 1:
@@ -737,7 +737,7 @@ def run_workspace_testssl(
 
     write_ssl_html_report(loot_dir, workspace)
     if update_reports:
-        from kitelon_loot import generate_reports  # noqa: E402
+        from kitelon_loot import generate_reports
 
         generate_reports(loot_dir, workspace)
     return 0
@@ -784,7 +784,7 @@ def get_ssl_report_html(
     hostname: str | None = None,
     port: str | None = None,
 ) -> str | None:
-    from kitelon_storage import get_artifact_bytes  # noqa: E402
+    from kitelon_storage import get_artifact_bytes
 
     rel = (
         ssl_report_rel_path(hostname, str(port or "443"))

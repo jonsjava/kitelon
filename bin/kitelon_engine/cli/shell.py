@@ -48,12 +48,15 @@ from kitelon_db import (
     list_services,
     list_technologies,
     list_workspaces,
+    rename_host,
     retry_job,
     update_job,
     update_workspace,
-    rename_host,
     workspace_stats,
 )
+from kitelon_log import get_logger
+from kitelon_scan_config import SCAN_MODES, SCAN_OPTIONS
+
 from kitelon_engine.cli.chain import has_chain, tokenize_chain
 from kitelon_engine.cli.completers import (
     CRON_EXAMPLES,
@@ -67,9 +70,10 @@ from kitelon_engine.cli.completers import (
     workspace_aliases,
     workspace_choices_provider,
 )
+from kitelon_engine.cli.help_text import CONTEXT_HELP_COMMANDS, show_context_help
 from kitelon_engine.cli.services import (
-    CliError,
     LOOT_ROOT,
+    CliError,
     build_scan_options,
     create_scan_schedule,
     enqueue_scan,
@@ -85,10 +89,7 @@ from kitelon_engine.cli.services import (
     run_upgrade_command,
     wait_for_job,
 )
-from kitelon_engine.cli.help_text import CONTEXT_HELP_COMMANDS, show_context_help
 from kitelon_engine.cli.session import SessionContext
-from kitelon_log import get_logger
-from kitelon_scan_config import SCAN_MODES, SCAN_OPTIONS, VALID_MODE_IDS
 
 
 def _package_version() -> str:
@@ -626,7 +627,7 @@ class KitelonShell(Cmd):
                 grade = row.get("grade") or "-"
                 score = row.get("score") or "-"
                 self.poutput(
-                    f"{row['hostname']:24} {str(row['port']):6} {grade:6} {str(score):6} "
+                    f"{row['hostname']:24} {row['port']!s:6} {grade:6} {score!s:6} "
                     f"{row.get('report_path') or '-'}"
                 )
             self.poutput("")

@@ -10,6 +10,7 @@ from typing import Any
 from kitelon_db import (
     confined_workspace_loot_path,
     create_schedule,
+    discover_filesystem_workspaces,
     enqueue_job,
     ensure_workspace,
     fix_loot_workspace_layout,
@@ -20,11 +21,11 @@ from kitelon_db import (
     normalize_workspace_alias,
     prune_invalid_workspaces,
     test_connection,
-    discover_filesystem_workspaces,
 )
-from kitelon_engine.pipeline import run_scan
 from kitelon_loot import generate_reports, import_loot
 from kitelon_scan_config import VALID_MODE_IDS, merge_job_scan_args
+
+from kitelon_engine.pipeline import run_scan
 
 INSTALL_DIR = Path(os.environ.get("KITELON_INSTALL_DIR", "/usr/share/kitelon"))
 LOOT_ROOT = INSTALL_DIR / "loot"

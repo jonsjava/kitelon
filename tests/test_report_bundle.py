@@ -7,9 +7,8 @@ import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 import kitelon_report_bundle as bundle
+import pytest
 from kitelon_engine.context import ScanContext
 from kitelon_engine.pipelines import steps
 from report import ReportToolError
@@ -36,19 +35,20 @@ def test_export_reports_zip_packs_each_pdf():
 def test_export_reports_zip_raises_tool_error_when_nothing_rendered():
     with patch.object(
         bundle, "collect_report_files", return_value=([], ["scan report: wkhtmltopdf not found"])
-    ):
-        with pytest.raises(ReportToolError):
-            bundle.export_reports_zip_bytes(
-                conn=None, workspace_id=1, loot_dir=Path("/tmp/x"), workspace="demo"
-            )
+    ), pytest.raises(ReportToolError):
+        bundle.export_reports_zip_bytes(
+            conn=None, workspace_id=1, loot_dir=Path("/tmp/x"), workspace="demo"
+        )
 
 
 def test_export_reports_zip_raises_not_found_when_no_reports():
-    with patch.object(bundle, "collect_report_files", return_value=([], [])):
-        with pytest.raises(FileNotFoundError):
-            bundle.export_reports_zip_bytes(
-                conn=None, workspace_id=1, loot_dir=Path("/tmp/x"), workspace="demo"
-            )
+    with (
+        patch.object(bundle, "collect_report_files", return_value=([], [])),
+        pytest.raises(FileNotFoundError),
+    ):
+        bundle.export_reports_zip_bytes(
+            conn=None, workspace_id=1, loot_dir=Path("/tmp/x"), workspace="demo"
+        )
 
 
 def _ctx(install_dir: Path, **options) -> ScanContext:

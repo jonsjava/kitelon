@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from kitelon_engine.context import ScanContext
 from kitelon_engine.pipeline_hooks import recon as recon_hooks
 from kitelon_engine.plugin_registry import PluginSpec

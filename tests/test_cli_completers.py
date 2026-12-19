@@ -8,7 +8,7 @@ import pytest
 
 cmd2 = pytest.importorskip("cmd2")
 
-from kitelon_engine.cli.completers import (  # noqa: E402
+from kitelon_engine.cli.completers import (
     PRESET_DESCRIPTIONS,
     _preset_description,
     mode_choices_provider,
@@ -16,8 +16,8 @@ from kitelon_engine.cli.completers import (  # noqa: E402
     port_choices_provider,
     preset_choices_provider,
 )
-from kitelon_engine.cli.session import SessionContext  # noqa: E402
-from kitelon_scan_config import SCAN_MODES, VALID_MODE_IDS  # noqa: E402
+from kitelon_engine.cli.session import SessionContext
+from kitelon_scan_config import SCAN_MODES, VALID_MODE_IDS
 
 
 def test_mode_descriptions_cover_all_modes():

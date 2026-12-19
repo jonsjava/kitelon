@@ -1,1 +1,3 @@
 pytest>=8.0
+# Pinned: ruff's default rule set changes between versions (see pyproject.toml).
+ruff==0.17.8

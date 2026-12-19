@@ -11,8 +11,8 @@ _BIN_DIR = Path(__file__).resolve().parent
 if str(_BIN_DIR) not in sys.path:
     sys.path.insert(0, str(_BIN_DIR))
 
-from kitelon_engine.pipeline import run_scan  # noqa: E402
-from kitelon_scan_config import VALID_MODE_IDS  # noqa: E402
+from kitelon_engine.pipeline import run_scan
+from kitelon_scan_config import VALID_MODE_IDS
 
 
 def build_parser() -> argparse.ArgumentParser:

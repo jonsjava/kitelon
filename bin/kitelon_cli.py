@@ -6,9 +6,8 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from pathlib import Path
 
-from kitelon_engine.cli.shell import KitelonShell, VERSION
+from kitelon_engine.cli.shell import VERSION, KitelonShell
 from kitelon_log import get_logger
 
 

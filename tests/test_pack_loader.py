@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from kitelon_engine.pack_loader import PackError, list_packs, load_pack
 from kitelon_engine.tools.metasploit import modules_for_service
 

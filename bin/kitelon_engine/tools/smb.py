@@ -2,7 +2,6 @@
 
 
 import json
-import re
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext

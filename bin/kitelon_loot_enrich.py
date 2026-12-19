@@ -3,7 +3,13 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitelon_db import insert_discovered_url, insert_scan_run, insert_service, insert_technology, insert_web_endpoint
+from kitelon_db import (
+    insert_discovered_url,
+    insert_scan_run,
+    insert_service,
+    insert_technology,
+    insert_web_endpoint,
+)
 from kitelon_engine.tools.ffuf import parse_ffuf_json
 from kitelon_engine.tools.webtech import parse_webtech_json
 

@@ -1,7 +1,6 @@
 """Load Kitelon configuration."""
 
 
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -199,7 +198,7 @@ def load_preset(install_dir: Path, name: str) -> dict[str, Any]:
     base.setdefault("INSTALL_DIR", str(install_dir))
     base = _expand_conf_values(base)
 
-    config = _config_from_merged(base, install_dir)
+    _config_from_merged(base, install_dir)  # validates numeric values
     overrides: dict[str, Any] = {}
     for conf_key, (opt_key, kind) in _PRESET_KEYS.items():
         if conf_key not in base:

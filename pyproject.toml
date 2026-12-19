@@ -2,11 +2,26 @@
 line-length = 100
 target-version = "py311"
 
+[tool.ruff.lint]
+# ruff's default rule set for the version pinned in requirements-dev.txt, minus:
+ignore = [
+    "UP017",  # datetime.UTC needs Python 3.11; keep 3.10 hosts (e.g. Ubuntu 22.04) working
+    "EXE001", # scripts are 644 in git; install.sh (bin/permissions.sh) sets +x on install
+    "FURB162", # fromisoformat() only accepts a trailing "Z" from Python 3.11
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares request parameters through call defaults.
+extend-immutable-calls = ["fastapi.File", "fastapi.Query", "fastapi.Form", "fastapi.Depends"]
+
 [tool.ruff.lint.per-file-ignores]
 "bin/kitelon_api.py" = ["E402"]
 "bin/kitelon_loot.py" = ["E402"]
 "bin/kitelon_testssl.py" = ["E402"]
-"bin/kitelon_worker.py" = ["E402"]
+# Worker loops catch everything so one bad job or DB blip never stops the worker.
+"bin/kitelon_worker.py" = ["E402", "BLE001"]
+# cmd2 parsers are built in the class body, reusing one temporary name.
+"bin/kitelon_engine/cli/shell.py" = ["PIE794"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

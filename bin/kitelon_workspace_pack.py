@@ -18,10 +18,10 @@ _BIN_DIR = Path(__file__).resolve().parent
 if str(_BIN_DIR) not in sys.path:
     sys.path.insert(0, str(_BIN_DIR))
 
-from kitelon_db import (  # noqa: E402
+from kitelon_db import (
+    clear_workspace_data,
     confined_workspace_loot_path,
     create_workspace,
-    clear_workspace_data,
     get_connection,
     get_workspace_by_alias,
     insert_domain,
@@ -37,12 +37,11 @@ from kitelon_db import (  # noqa: E402
     upsert_host,
     workspace_stats,
 )
-from kitelon_storage import (  # noqa: E402
+from kitelon_storage import (
     fs_mirror_enabled,
     get_artifact,
     list_artifacts,
     normalize_rel_path,
-    put_artifact,
     store_artifact,
 )
 
