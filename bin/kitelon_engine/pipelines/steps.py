@@ -8,6 +8,7 @@ from pathlib import Path
 from kitelon_engine.artifacts import Manifest
 from kitelon_engine.checks.headers import check_headers
 from kitelon_engine.context import ScanContext
+from kitelon_engine.depth import resolve_wordlist, scan_depth, wordlist_dir
 from kitelon_engine.tools import (
     ffuf,
     gobuster,
@@ -25,7 +26,12 @@ from kitelon_engine.tools import (
     wafw00f,
     webtech,
 )
+from kitelon_engine.tools.base import which
 from kitelon_engine.tools.nmap_parse import import_nmap_enrichment, parse_open_ports
+from kitelon_engine.web_targets import base_url, default_scheme
+
+# ffuf timeout and recursion per SCAN_DEPTH.
+_FFUF_TIMEOUT = {"quick": 1800, "standard": 3600, "deep": 10800}
 
 
 def _opt(ctx: ScanContext, key: str, default: bool = True) -> bool:
@@ -52,19 +58,41 @@ def _run_step(manifest: Manifest, step: str, out: Path, work: Callable[[], None]
     manifest.step_done(step, str(out.relative_to(manifest.ctx.loot_root)))
 
 
-def write_ports_json(manifest: Manifest, host: str, ports: list[int]) -> Path:
+def write_ports_json(
+    manifest: Manifest, host: str, ports: list[int], udp_ports: list[int] | None = None
+) -> Path:
     out = manifest.artifact_path("ports", f"{host}.json")
-    out.write_text(json.dumps({"host": host, "ports": ports}, indent=2), encoding="utf-8")
+    data: dict[str, object] = {"host": host, "ports": ports}
+    if udp_ports is not None:
+        data["udp_ports"] = udp_ports
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return out
 
 
-def web_stack(ctx: ScanContext, manifest: Manifest, host: str, ports: list[int] | None = None) -> None:
+def _stack_techs(webtech_out: Path, httpx_out: Path) -> list[str]:
+    names = [t["name"] for t in webtech.parse_webtech_json(webtech_out)]
+    return names + httpx.parse_tech_text(httpx_out)
+
+
+def web_stack(
+    ctx: ScanContext,
+    manifest: Manifest,
+    host: str,
+    ports: list[int] | None = None,
+    schemes: dict[int, str] | None = None,
+) -> None:
+    """Web checks per port; ``schemes`` maps port -> http/https (default by port number)."""
     ports = ports or [80, 443]
-    wordlist = Path(ctx.options.get("wordlist_dir", ctx.install_dir / "wordlists")) / "web-brute-common.txt"
+    schemes = schemes or {}
+    depth = scan_depth(ctx.options)
+    wordlist, preferred = resolve_wordlist(wordlist_dir(ctx.options, ctx.install_dir), depth)
+    if not preferred:
+        ctx.log(f"SCAN_DEPTH={depth} wordlist not installed, using {wordlist.name}")
+    use_ffuf = _opt(ctx, "enable_ffuf") and bool(which("ffuf"))
 
     for port in ports:
-        scheme = "https" if port == 443 else "http"
-        url = f"{scheme}://{host}" if port in (80, 443) else f"{scheme}://{host}:{port}"
+        scheme = schemes.get(port) or default_scheme(port)
+        url = base_url(scheme, host, port)
         httpx_out = manifest.artifact_path("web", host, f"httpx-{port}.txt")
 
         def run(enabled: bool, name: str, out: Path, work: Callable[[], None]) -> None:
@@ -95,22 +123,35 @@ def web_stack(ctx: ScanContext, manifest: Manifest, host: str, ports: list[int] 
         run(_opt(ctx, "enable_nuclei"), f"nuclei-{host}-{port}", nuclei_out, partial(nuclei.run_nuclei, ctx, url, nuclei_out))
 
         katana_out = manifest.artifact_path("tools", "katana", f"{host}-{port}.json")
-        run(_opt(ctx, "enable_katana"), f"katana-{host}-{port}", katana_out, partial(katana.crawl_urls, ctx, url, katana_out))
+        run(_opt(ctx, "enable_katana"), f"katana-{host}-{port}", katana_out, partial(katana.crawl_urls, ctx, url, katana_out, depth=2 if depth == "quick" else 3))
 
         ssl_out = manifest.artifact_path("ssl", f"{host}-{port}.json")
-        run(port == 443 and _opt(ctx, "enable_testssl"), f"testssl-{host}-{port}", ssl_out, partial(testssl.run_testssl, ctx, host, port, ssl_out))
+        run(scheme == "https" and _opt(ctx, "enable_testssl"), f"testssl-{host}-{port}", ssl_out, partial(testssl.run_testssl, ctx, host, port, ssl_out))
 
         tlsx_out = manifest.artifact_path("ssl", f"{host}-{port}-tlsx.json")
-        run(port == 443 and _opt(ctx, "enable_tlsx"), f"tlsx-{host}-{port}", tlsx_out, partial(tlsx.probe_tls, ctx, host, port, tlsx_out))
+        run(scheme == "https" and _opt(ctx, "enable_tlsx"), f"tlsx-{host}-{port}", tlsx_out, partial(tlsx.probe_tls, ctx, host, port, tlsx_out))
 
         nikto_out = manifest.artifact_path("tools", "nikto", f"{host}-{port}.json")
         run(_opt(ctx, "enable_nikto") and _url_live(httpx_out), f"nikto-{host}-{port}", nikto_out, partial(nikto.run_nikto, ctx, url, nikto_out))
 
-        brute_out = manifest.artifact_path("tools", "gobuster", f"{host}-{port}.txt")
-        run(_opt(ctx, "enable_dirsearch") or _opt(ctx, "enable_gobuster"), f"brute-{host}-{port}", brute_out, partial(gobuster.run_dirsearch, ctx, url, wordlist, brute_out))
-
-        ffuf_out = manifest.artifact_path("tools", "ffuf", f"{host}-{port}.json")
-        run(_opt(ctx, "enable_ffuf") and _url_live(httpx_out), f"ffuf-{host}-{port}", ffuf_out, partial(ffuf.run_ffuf, ctx, url, wordlist, ffuf_out))
+        # One brute-force pass per port: ffuf when available, else dirsearch/gobuster.
+        if use_ffuf:
+            ffuf_out = manifest.artifact_path("tools", "ffuf", f"{host}-{port}.json")
+            live = _url_live(httpx_out) or not _opt(ctx, "enable_httpx")
+            ffuf_work = partial(
+                ffuf.run_ffuf,
+                ctx,
+                url,
+                wordlist,
+                ffuf_out,
+                extensions=ffuf.extensions_for_stack(_stack_techs(webtech_out, httpx_out)),
+                recursion_depth=1 if depth == "deep" else 0,
+                timeout=_FFUF_TIMEOUT[depth],
+            )
+            run(live, f"ffuf-{host}-{port}", ffuf_out, ffuf_work)
+        else:
+            brute_out = manifest.artifact_path("tools", "gobuster", f"{host}-{port}.txt")
+            run(_opt(ctx, "enable_dirsearch") or _opt(ctx, "enable_gobuster"), f"brute-{host}-{port}", brute_out, partial(gobuster.run_dirsearch, ctx, url, wordlist, brute_out))
 
 
 def ssl_stack(ctx: ScanContext, manifest: Manifest, host: str, port: int = 443) -> None:
@@ -154,25 +195,58 @@ def service_stack(ctx: ScanContext, manifest: Manifest, host: str, ports: list[i
         _run_step(manifest, f"ssh-audit-{host}", ssh_out, partial(smb.run_ssh_audit, ctx, host, 22, ssh_out))
 
 
+def _udp_pass(ctx: ScanContext, manifest: Manifest, host: str) -> list[int] | None:
+    """Top-50 UDP scan in deep mode (resumable); None when not run."""
+    if scan_depth(ctx.options) != "deep" or ctx.mode == "stealth":
+        return None
+    udp_xml = manifest.artifact_path("nmap", f"{host}-udp.xml")
+    _run_step(manifest, f"nmap-udp-{host}", udp_xml, partial(nmap.udp_scan, ctx, host, udp_xml))
+    return parse_open_ports(udp_xml)
+
+
 def port_discovery(ctx: ScanContext, manifest: Manifest, host: str, *, full: bool = False) -> list[int]:
+    """naabu finds open TCP ports, then nmap -sV -sC scans only those.
+
+    naabu covers every port (top 1000 for SCAN_DEPTH=quick or stealth mode;
+    ``full`` always means every port). Without naabu, or when it finds
+    nothing, nmap scans its own range as before. Deep adds top-50 UDP.
+    """
     xml_out = manifest.artifact_path("nmap", f"{host}.xml")
     step = f"nmap-{'full' if full else 'default'}-{host}"
     if manifest.should_skip(step, xml_out):
+        _udp_pass(ctx, manifest, host)
         return parse_open_ports(xml_out)
 
+    fast = ctx.mode == "stealth"
+    depth = scan_depth(ctx.options)
     naabu_ports: list[int] = []
-    if _opt(ctx, "enable_naabu") and not full:
+    if _opt(ctx, "enable_naabu"):
         naabu_out = manifest.artifact_path("tools", "naabu", f"{host}.json")
         naabu_step = f"naabu-{host}"
-        if not manifest.should_skip(naabu_step, naabu_out):
-            naabu_ports = naabu.run_naabu(ctx, host, naabu_out)
-            manifest.step_done(naabu_step, str(naabu_out.relative_to(ctx.loot_root)))
+        if manifest.should_skip(naabu_step, naabu_out):
+            naabu_ports = naabu.parse_naabu_json(naabu_out)
+        else:
+            all_ports = full or (depth != "quick" and not fast)
+            naabu_ports = naabu.run_naabu(ctx, host, naabu_out, all_ports=all_ports)
+            if naabu_out.is_file():
+                manifest.step_done(naabu_step, str(naabu_out.relative_to(ctx.loot_root)))
+            if not naabu_ports:
+                ctx.log(f"naabu found no open ports on {host}, nmap scans its default range")
 
-    fast = ctx.mode == "stealth"
     os_detect = bool(ctx.options.get("enable_os_detect", True)) and not fast
     vulners = bool(ctx.options.get("enable_vulners", True)) and not fast
 
-    if full:
+    if naabu_ports:
+        nmap.port_scan(
+            ctx,
+            host,
+            xml_out,
+            ports=nmap.format_ports(naabu_ports),
+            fast=fast,
+            os_detect=os_detect,
+            vulners=vulners,
+        )
+    elif full:
         nmap.full_port_scan(ctx, host, xml_out)
     else:
         nmap.port_scan(
@@ -191,16 +265,17 @@ def port_discovery(ctx: ScanContext, manifest: Manifest, host: str, *, full: boo
     ports = parse_open_ports(xml_out)
     if naabu_ports:
         ports = sorted(set(ports) | set(naabu_ports))
-    write_ports_json(manifest, host, ports)
+    write_ports_json(manifest, host, ports, _udp_pass(ctx, manifest, host))
     service_stack(ctx, manifest, host, ports)
 
     if _opt(ctx, "enable_metasploit") and ctx.mode != "stealth":
         msf_dir = manifest.artifact_path("tools", "metasploit", host)
         msf_summary = msf_dir / "summary.json"
         msf_step = f"metasploit-{host}"
-        if not manifest.should_skip(msf_step, msf_summary):
-            if metasploit.run_host_scanners(ctx, host, xml_out, msf_dir):
-                manifest.step_done(msf_step, str(msf_summary.relative_to(ctx.loot_root)))
+        if not manifest.should_skip(msf_step, msf_summary) and metasploit.run_host_scanners(
+            ctx, host, xml_out, msf_dir
+        ):
+            manifest.step_done(msf_step, str(msf_summary.relative_to(ctx.loot_root)))
 
     return ports
 

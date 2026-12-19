@@ -1161,12 +1161,76 @@ install_additional_tools() {
         run_optional "nmap --script-updatedb" nmap --script-updatedb
         kl_msg_ok "Vulners Nmap script installed"
     fi
-    
-    mkdir -p "$INSTALL_DIR/wordlists"
-    kl_msg_info "Fetching SecLists web wordlist..."
-    local seclists_base="https://raw.githubusercontent.com/danielmiessler/SecLists/master"
-    run_quiet "web-brute-common download failed" wget -q "$seclists_base/Discovery/Web-Content/common.txt" -O "$INSTALL_DIR/wordlists/web-brute-common.txt" \
-        || warn_optional "web-brute-common.txt download failed"
+}
+
+# SecLists (MIT, https://github.com/danielmiessler/SecLists) pinned to one commit;
+# each file is sha256-checked. SCAN_DEPTH picks the tier at scan time:
+#   quick = web-brute-common.txt, standard = web-brute-medium.txt,
+#   deep  = web-brute-deep.txt (raft-large + API endpoints).
+# To bump: change KITELON_SECLISTS_COMMIT and the checksums together.
+KITELON_SECLISTS_COMMIT="5f007371eecc99c4a2c335b806f78cf5fc03cf57"
+KITELON_SECLISTS_FILES=(
+    "Discovery/Web-Content/common.txt|web-brute-common.txt|47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a"
+    "Discovery/Web-Content/raft-medium-directories.txt|web-brute-medium.txt|a9626959f818d9e198259665c5a88053b7b061c538f46da215d172bcba305fe9"
+    "Discovery/Web-Content/raft-large-directories.txt|web-brute-large.txt|a85795c71df1269772054dfc13edda2fc80edaf24d59abcd98c8a62dd76d4820"
+    "Discovery/Web-Content/api/api-endpoints.txt|web-api-endpoints.txt|7860e451bec345a022018a4f76c820d2e7e130df480e31b80dc35dda06762a46"
+)
+
+kitelon_sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | awk '{print $1}'
+    else
+        shasum -a 256 "$1" | awk '{print $1}'
+    fi
+}
+
+# Download the web wordlists. Any failure aborts the install: scans with a
+# missing or tampered wordlist would silently find far less.
+# KITELON_SKIP_WORDLISTS=1 skips this (offline installs; scans then fall back
+# to the web-brute-common.txt shipped in the repo).
+install_wordlists() {
+    local dir="$INSTALL_DIR/wordlists"
+    local base="https://raw.githubusercontent.com/danielmiessler/SecLists/${KITELON_SECLISTS_COMMIT}"
+    local entry src name expected dest tmp actual
+
+    if [[ "${KITELON_SKIP_WORDLISTS:-0}" == "1" ]]; then
+        kl_msg_warn "KITELON_SKIP_WORDLISTS=1: not downloading SecLists wordlists (SCAN_DEPTH standard/deep fall back to web-brute-common.txt)"
+        return 0
+    fi
+
+    mkdir -p "$dir" || { kl_msg_err "Cannot create $dir"; exit 1; }
+    kl_msg_info "Fetching SecLists wordlists (commit ${KITELON_SECLISTS_COMMIT:0:12})..."
+    for entry in "${KITELON_SECLISTS_FILES[@]}"; do
+        IFS='|' read -r src name expected <<<"$entry"
+        dest="$dir/$name"
+        if [[ -f "$dest" ]] && [[ "$(kitelon_sha256 "$dest")" == "$expected" ]]; then
+            kl_msg_ok "$name (already present)"
+            continue
+        fi
+        tmp="${dest}.download"
+        if ! run_quiet "Download failed: $base/$src" curl -fsSL --retry 3 "$base/$src" -o "$tmp"; then
+            rm -f "$tmp"
+            kl_msg_err "Wordlist download failed: $name. Check network access to raw.githubusercontent.com and rerun install.sh (or set KITELON_SKIP_WORDLISTS=1 for an offline install)."
+            exit 1
+        fi
+        actual=$(kitelon_sha256 "$tmp")
+        if [[ "$actual" != "$expected" ]]; then
+            rm -f "$tmp"
+            kl_msg_err "Wordlist checksum mismatch: $name (expected $expected, got $actual)"
+            exit 1
+        fi
+        mv -f "$tmp" "$dest" || { kl_msg_err "Cannot write $dest"; exit 1; }
+        kl_msg_ok "$name ($(wc -l <"$dest" | tr -d ' ') entries)"
+    done
+
+    # Deep tier: raft-large plus API endpoints, de-duplicated, order kept.
+    if ! awk 'NF && !seen[$0]++' "$dir/web-brute-large.txt" "$dir/web-api-endpoints.txt" >"$dir/web-brute-deep.txt.tmp" \
+        || ! mv -f "$dir/web-brute-deep.txt.tmp" "$dir/web-brute-deep.txt"; then
+        rm -f "$dir/web-brute-deep.txt.tmp"
+        kl_msg_err "Cannot build $dir/web-brute-deep.txt"
+        exit 1
+    fi
+    kl_msg_ok "web-brute-deep.txt ($(wc -l <"$dir/web-brute-deep.txt" | tr -d ' ') entries)"
 }
 
 # Install CLI on PATH
@@ -1405,6 +1469,7 @@ LOOT_REPORT="1"
 MAX_HOSTS="2000"
 THREADS="10"
 OUT_OF_SCOPE=()
+SCAN_DEPTH="standard"
 
 ENABLE_NUCLEI="1"
 ENABLE_TESTSSL="1"
@@ -1825,6 +1890,9 @@ main() {
     install_go_tools || kl_msg_warn "Go tools install had errors (continuing)"
     install_python_tools || kl_msg_warn "Python tools install had errors (continuing)"
     install_additional_tools || kl_msg_warn "Additional tools install had errors (continuing)"
+
+    # Web brute-force wordlists (fatal on failure)
+    install_wordlists
     
     # Create symlinks
     create_symlinks

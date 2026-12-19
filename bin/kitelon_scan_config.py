@@ -15,7 +15,7 @@ SCAN_MODES: list[dict[str, str]] = [
     {"id": "discover", "label": "Discover", "description": "Network discovery (CIDR)"},
     {"id": "recon", "label": "Recon", "description": "Subdomain enum (subfinder, dnsx), dnsrecon, gau URL history"},
     {"id": "osint", "label": "OSINT", "description": "whois, theHarvester; optional Shodan/Censys (API keys), metagoofil (preset/config)"},
-    {"id": "allports", "label": "All ports", "description": "Full TCP port scan, then web on 80/443"},
+    {"id": "allports", "label": "All ports", "description": "Full TCP port scan, then web on every HTTP(S) port"},
     {"id": "ports-only", "label": "Ports only", "description": "Full port scan without follow-on modules"},
     {"id": "ports-quick", "label": "Ports quick", "description": "Light port scan only"},
     {"id": "port", "label": "Port", "description": "Scan a single port (set port option)"},
@@ -36,7 +36,7 @@ SCAN_OPTIONS: list[dict[str, Any]] = [
     {"id": "recon", "label": "Recon", "description": "Enable recon modules: subfinder, dnsx, dnsrecon, gau (-re)", "type": "bool", "flag": "-re"},
     {"id": "fullportscan", "label": "Full port scan", "description": "Scan all ports (-fp)", "type": "bool", "flag": "-fp"},
     {"id": "testssl", "label": "SSL/TLS scan", "description": "Run testssl.sh on HTTPS targets", "type": "bool", "flag": "-ts"},
-    {"id": "ffuf", "label": "ffuf dir brute", "description": "Run ffuf path discovery alongside dirsearch", "type": "bool", "flag": "-fu"},
+    {"id": "ffuf", "label": "ffuf dir brute", "description": "Run ffuf path discovery (replaces dirsearch/gobuster when installed)", "type": "bool", "flag": "-fu"},
     {"id": "preset", "label": "Preset", "description": "Load conf/presets/ (e.g. osint-conservative, osint-deep)", "type": "string", "flag": "-pr"},
     {"id": "port", "label": "Port", "description": "Limit to a specific port", "type": "number", "flag": "-p"},
 ]

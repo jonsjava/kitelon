@@ -1,10 +1,11 @@
 """Load Kitelon configuration."""
 
 
-import os
 import re
 from pathlib import Path
 from typing import Any
+
+from kitelon_engine.depth import normalize_depth
 
 _PRESET_KEYS = {
     "THREADS": ("threads", int),
@@ -52,6 +53,7 @@ _PRESET_KEYS = {
     "METAGOOFILE_TYPES": ("metagoofil_types", "str"),
     "NUCLEI_TEMPLATES": ("nuclei_templates", "str"),
     "WORDLIST_DIR": ("wordlist_dir", "str"),
+    "SCAN_DEPTH": ("scan_depth", "depth"),
     "MAX_HOSTS": ("max_hosts", int),
 }
 
@@ -117,7 +119,7 @@ def _config_from_merged(merged: dict[str, str], install_dir: Path) -> dict[str, 
         "enable_testssl": _flag(merged, "ENABLE_TESTSSL", merged.get("TESTSSL", "1")),
         "enable_dirsearch": _flag(merged, "ENABLE_DIRSEARCH", merged.get("DIRSEARCH", "1")),
         "enable_gobuster": _flag(merged, "ENABLE_GOBUSTER", merged.get("GOBUSTER", "1")),
-        "enable_ffuf": _flag(merged, "ENABLE_FFUF", "0"),
+        "enable_ffuf": _flag(merged, "ENABLE_FFUF", "1"),
         "enable_httpx": _flag(merged, "ENABLE_HTTPX", merged.get("HTTPX", "1")),
         "enable_webtech": _flag(merged, "ENABLE_WEBTECH", "1"),
         "enable_gowitness": _flag(merged, "ENABLE_GOWITNESS", "1"),
@@ -129,7 +131,7 @@ def _config_from_merged(merged: dict[str, str], install_dir: Path) -> dict[str, 
         "enable_enum4linux": _flag(merged, "ENABLE_ENUM4LINUX", "1"),
         "enable_smbmap": _flag(merged, "ENABLE_SMBMAP", "1"),
         "enable_ssh_audit": _flag(merged, "ENABLE_SSH_AUDIT", "1"),
-        "enable_naabu": _flag(merged, "ENABLE_NAABU", "0"),
+        "enable_naabu": _flag(merged, "ENABLE_NAABU", "1"),
         "enable_dnsx": _flag(merged, "ENABLE_DNSX", "1"),
         "enable_katana": _flag(merged, "ENABLE_KATANA", "0"),
         "enable_tlsx": _flag(merged, "ENABLE_TLSX", "0"),
@@ -157,6 +159,7 @@ def _config_from_merged(merged: dict[str, str], install_dir: Path) -> dict[str, 
         "msf_max_modules": int(merged.get("MSF_MAX_MODULES", "12")),
         "nuclei_templates": nuclei_templates,
         "wordlist_dir": wordlist_dir,
+        "scan_depth": normalize_depth(merged.get("SCAN_DEPTH", "standard")),
         "shodan_api_key": merged.get("SHODAN_API_KEY", ""),
         "censys_app_id": merged.get("CENSYS_APP_ID", ""),
         "censys_api_secret": merged.get("CENSYS_API_SECRET", ""),
@@ -199,7 +202,7 @@ def load_preset(install_dir: Path, name: str) -> dict[str, Any]:
     base.setdefault("INSTALL_DIR", str(install_dir))
     base = _expand_conf_values(base)
 
-    config = _config_from_merged(base, install_dir)
+    _config_from_merged(base, install_dir)  # validates numeric values
     overrides: dict[str, Any] = {}
     for conf_key, (opt_key, kind) in _PRESET_KEYS.items():
         if conf_key not in base:
@@ -209,6 +212,8 @@ def load_preset(install_dir: Path, name: str) -> dict[str, Any]:
             overrides[opt_key] = _flag(base, conf_key, raw)
         elif kind is int:
             overrides[opt_key] = int(raw)
+        elif kind == "depth":
+            overrides[opt_key] = normalize_depth(raw)
         else:
             overrides[opt_key] = raw
     return overrides
