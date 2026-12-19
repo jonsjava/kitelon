@@ -3,6 +3,7 @@
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -95,7 +96,50 @@ def run_ffuf(
     rec_note = f" recursion={recursion_depth}" if recursion_depth else ""
     ctx.log(f"running ffuf on {url} wordlist={wordlist.name}{ext_note}{rec_note}")
     run_cmd(args, timeout=timeout)
-    return output.is_file()
+    if not output.is_file():
+        return False
+    dropped = drop_soft_404(output)
+    if dropped:
+        ctx.log(f"ffuf on {url}: dropped {dropped} soft-404 hit(s) that -ac missed")
+    return True
+
+
+# A response shape (status, words, lines) seen on this many paths is a catch-all
+# page (soft 404, bot challenge), not content. Redirects are kept: a directory
+# redirect has the same shape for every real directory.
+SOFT404_MIN_HITS = 50
+_REDIRECTS = {301, 302, 303, 307, 308}
+
+
+def drop_soft_404(path: Path, min_hits: int = SOFT404_MIN_HITS) -> int:
+    """Remove catch-all hits from an ffuf ``-of json`` file; return how many.
+
+    ``-ac`` calibrates on exact sizes, so a challenge page whose size shifts by a
+    byte (e.g. Anubis) can come back as thousands of 200s with identical word and
+    line counts.
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return 0
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        return 0
+    results = data["results"]
+    shapes = Counter(_shape(r) for r in results if isinstance(r, dict) and r.get("status") not in _REDIRECTS)
+    catch_all = {shape for shape, count in shapes.items() if count >= min_hits}
+    if not catch_all:
+        return 0
+    kept = [r for r in results if not (isinstance(r, dict) and r.get("status") not in _REDIRECTS and _shape(r) in catch_all)]
+    data["results"] = kept
+    data["kitelon_soft404"] = [
+        {"status": s, "words": w, "lines": n, "dropped": shapes[(s, w, n)]} for s, w, n in sorted(catch_all, key=str)
+    ]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return len(results) - len(kept)
+
+
+def _shape(row: dict[str, Any]) -> tuple[Any, Any, Any]:
+    return (row.get("status"), row.get("words"), row.get("lines"))
 
 
 def parse_ffuf_json(path: Path) -> list[dict[str, Any]]:

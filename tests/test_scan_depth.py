@@ -477,3 +477,39 @@ def test_install_relinks_go_tools_after_pip():
     text = (REPO / "install.sh").read_text(encoding="utf-8")
     main = text[text.index("\nmain() {"):]
     assert main.index("install_python_tools") < main.index("kitelon_relink_go_tools")
+
+
+def test_drop_soft_404_removes_catch_all_page(tmp_path):
+    import json as _json
+
+    from kitelon_engine.tools.ffuf import drop_soft_404, parse_ffuf_json
+
+    challenge = [
+        {"url": f"https://x/p{i}", "status": 200, "length": 7058 + i % 3, "words": 874, "lines": 81}
+        for i in range(60)
+    ]
+    redirects = [
+        {"url": f"https://x/d{i}", "status": 301, "length": 230, "words": 14, "lines": 8} for i in range(60)
+    ]
+    real = [{"url": "https://x/server-status", "status": 403, "length": 332, "words": 21, "lines": 10}]
+    path = tmp_path / "ffuf.json"
+    path.write_text(_json.dumps({"commandline": "ffuf", "results": challenge + redirects + real}), encoding="utf-8")
+
+    assert drop_soft_404(path) == 60
+    urls = {row["url"] for row in parse_ffuf_json(path)}
+    assert "https://x/server-status" in urls
+    assert "https://x/d0" in urls  # directory redirects are kept
+    assert not any(u.startswith("https://x/p") for u in urls)
+    assert _json.loads(path.read_text())["kitelon_soft404"][0]["dropped"] == 60
+
+
+def test_drop_soft_404_keeps_small_groups(tmp_path):
+    import json as _json
+
+    from kitelon_engine.tools.ffuf import drop_soft_404
+
+    rows = [{"url": f"https://x/{i}", "status": 200, "length": 10, "words": 2, "lines": 1} for i in range(10)]
+    path = tmp_path / "ffuf.json"
+    path.write_text(_json.dumps({"results": rows}), encoding="utf-8")
+    assert drop_soft_404(path) == 0
+    assert len(_json.loads(path.read_text())["results"]) == 10

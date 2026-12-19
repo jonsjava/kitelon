@@ -18,8 +18,10 @@ All notable changes to Kitelon are documented here.
 ### Web
 - `normal`, `stealth` and `allports` run the web stack on every HTTP(S) service, not only ports 80 and 443. Ports and schemes come from nmap service names (`http`, `https`, `ssl/http`, `http-proxy`, …) plus an httpx sweep of the open ports. `full-audit` runs SSL/TLS checks on every https port of discovered hosts.
 - The web stack uses the right scheme per port (e.g. https on 8443) and runs testssl/tlsx on every https port. `web-https -p 8443` now uses https.
-- ffuf is on by default (`ENABLE_FFUF=1`), with `-ac` auto-calibration, extensions chosen from the detected stack (webtech/httpx), and recursion depth 1 in deep. When ffuf is enabled and installed, dirsearch/gobuster no longer run on the same port.
+- ffuf is on by default (`ENABLE_FFUF=1`), with `-ac` auto-calibration plus a soft-404 filter (a status/words/lines shape seen on 50+ non-redirect paths, such as a bot-challenge page, is dropped from the results), extensions chosen from the detected stack (webtech/httpx), and recursion depth 1 in deep. When ffuf is enabled and installed, dirsearch/gobuster no longer run on the same port.
 - katana: depth 3 (2 in quick), `-jc` JavaScript crawling, `-kf all` known files, scoped to the scanned host (`-fs fqdn`). Still off by default (`ENABLE_KATANA`).
+- Fix: the engine ran pip's `httpx` client (which installs `/usr/local/bin/httpx` over the ProjectDiscovery link) instead of ProjectDiscovery httpx, so HTTP probes found nothing. Tools are now looked up in Kitelon's Go bin directory (`KITELON_GOBIN`, default `/usr/local/share/kitelon-go/bin`) first, and `install.sh` relinks the Go tools after the pip installs.
+- Fix: katana was called with `-json`, which katana 1.x rejects; it now uses `-jsonl` and logs a failed run.
 
 ## [0.6.0] - 2026-11-06
 
