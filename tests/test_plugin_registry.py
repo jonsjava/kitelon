@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from kitelon_engine.context import ScanContext
 from kitelon_engine.plugin_registry import RegistryError, get_registry, load_registry
 

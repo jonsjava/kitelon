@@ -75,6 +75,7 @@ class Env:
         env.pop("KITELON_UPDATE_BRANCH", None)
         return subprocess.run(
             ["bash", str(UPDATER), *args],
+            check=False,
             env=env,
             input=answer,
             capture_output=True,

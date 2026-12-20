@@ -35,7 +35,7 @@ _BIN_DIR = Path(__file__).resolve().parent
 if str(_BIN_DIR) not in sys.path:
     sys.path.insert(0, str(_BIN_DIR))
 
-import kitelon_db  # noqa: E402
+import kitelon_db
 
 EXIT_OK = 0
 EXIT_NOT_PAUSED = 1

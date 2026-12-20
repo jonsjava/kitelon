@@ -1,4 +1,4 @@
-from typing import Callable
+from collections.abc import Callable
 
 from kitelon_engine.context import ScanContext
 from kitelon_engine.pipelines import batch, batch_fast, discover, full_audit, osint, simple, webscan

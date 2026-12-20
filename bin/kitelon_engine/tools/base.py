@@ -1,8 +1,8 @@
 import json
 import shutil
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from kitelon_engine.context import ScanContext
 

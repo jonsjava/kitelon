@@ -9,10 +9,11 @@ import signal
 import socket
 import sqlite3
 import sys
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 try:
     import psycopg
@@ -109,7 +110,7 @@ def log(msg: str) -> None:
         from kitelon_log import log_message
 
         log_message("core", msg)
-    except Exception:
+    except Exception:  # noqa: BLE001 - logging must never raise; fall back to stderr
         print(f"[kitelon] {msg}", file=sys.stderr)
 
 
@@ -2195,12 +2196,12 @@ if __name__ == "__main__":
         if result["removed_meta"]:
             print(f"removed nested path(s): {', '.join(result['removed_meta'])}")
         print(f"loot/workspace: {result['workspace_dir']}")
-        print(f"loot/workspaces -> workspace (symlink)")
+        print("loot/workspaces -> workspace (symlink)")
     elif args.cmd == "migrate-loot":
         n = migrate_all_sqlite(Path(args.loot_root))
         print(f"migrated {n} workspace(s)")
     elif args.cmd == "migrate-artifacts":
-        from kitelon_storage import migrate_all_artifacts  # noqa: E402
+        from kitelon_storage import migrate_all_artifacts
 
         loot = Path(args.loot_root)
         mirror = not args.no_mirror

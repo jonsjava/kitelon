@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 from kitelon_db import (
@@ -21,10 +20,10 @@ from kitelon_db import (
     get_workspace_by_alias,
     list_jobs,
     list_workspaces,
+    rename_host,
     retry_job,
     update_job,
     update_workspace,
-    rename_host,
     workspace_stats,
 )
 from kitelon_scan_config import merge_job_scan_args
@@ -123,7 +122,7 @@ def cmd_workspaces(args: argparse.Namespace) -> None:
         return
 
     if args.ws_cmd == "export":
-        from kitelon_workspace_pack import export_workspace_zip  # noqa: E402
+        from kitelon_workspace_pack import export_workspace_zip
 
         path = export_workspace_zip(
             args.alias,
@@ -137,7 +136,7 @@ def cmd_workspaces(args: argparse.Namespace) -> None:
         return
 
     if args.ws_cmd == "import":
-        from kitelon_workspace_pack import import_workspace_zip  # noqa: E402
+        from kitelon_workspace_pack import import_workspace_zip
 
         result = import_workspace_zip(
             args.zip_path,

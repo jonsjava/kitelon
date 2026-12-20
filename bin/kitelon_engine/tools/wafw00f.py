@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import Finding, FindingWriter
+from kitelon_engine.findings import FindingWriter
 from kitelon_engine.tools.base import hostname_from_url, run_cmd, tool_path
 
 
@@ -13,7 +13,7 @@ def _strip_ansi(text: str) -> str:
 
 
 def _summarize_waf_output(text: str) -> str | None:
-    from kitelon_env import parse_waf  # noqa: E402
+    from kitelon_env import parse_waf
 
     return parse_waf(text)
 

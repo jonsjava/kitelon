@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # OWASP ZAP API sample (upstream); see docs/TOOLS.md for setup.
 
+import sys
 import time
 from pprint import pprint
+
 from zapv2 import ZAPv2
-import sys, getopt
 
 targetURL = str(sys.argv[1])
 
@@ -29,7 +30,7 @@ sessionName = 'WebgoatSession'
 # Define the list of global exclude URL regular expressions. List can be empty.
 # The expressions must follow the java.util.regex.Pattern class syntax
 # The following example excludes every single URL except http://localhost:8081
-globalExcludeUrl = ['^(?:(?!http:\/\/localhost:8081).*).$']
+globalExcludeUrl = [r'^(?:(?!http:\/\/localhost:8081).*).$']
 
 # MANDATORY. Define if an outgoing proxy server is used
 useProxyChain = False
@@ -127,7 +128,7 @@ isLoggedInIndicator = False
 # MANDATORY only if useContextForScan is True. Ignored otherwise.
 # Define either a loggedin or a loggedout indicator regular expression.
 # It allows ZAP to see if the user is always authenticated during scans.
-indicatorRegex = '\QLocation: http://localhost:8081/WebGoat/login.mvc\E'
+indicatorRegex = r'\QLocation: http://localhost:8081/WebGoat/login.mvc\E'
 
 
 # MANDATORY only if useContextForScan is True. Ignored otherwise.
@@ -190,7 +191,8 @@ shutdownOnceFinished = False
 #################################
 ### END OF CONFIGURATION AREA ###
 #################################
-sys.stdout = open("/usr/share/kitelon/bin/zap-report.txt", "w")
+# Redirect all output for the rest of the script; closed at interpreter exit.
+sys.stdout = open("/usr/share/kitelon/bin/zap-report.txt", "w")  # noqa: SIM115
 
 # Connect ZAP API client to the listening address of ZAP instance
 zap = ZAPv2(proxies=localProxy, apikey=apiKey)
@@ -331,7 +333,7 @@ if useScanPolicy:
     ascan.remove_scan_policy(scanpolicyname=scanPolicyName)
     pprint('Add scan policy ' + scanPolicyName + ' -> ' +
             ascan.add_scan_policy(scanpolicyname=scanPolicyName))
-    for policyId in range(0, 5):
+    for policyId in range(5):
         # Set alert Threshold for all scans
         ascan.set_policy_alert_threshold(id=policyId,
                                          alertthreshold=alertThreshold,

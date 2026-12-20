@@ -26,9 +26,7 @@ def test_osint_deep_preset(tmp_path: Path):
     conf_dir = tmp_path / "conf" / "presets"
     conf_dir.mkdir(parents=True)
     (tmp_path / "kitelon.conf").write_text(
-        'INSTALL_DIR="{install}"\nPLUGINS_DIR="{install}/plugins"\nWORDLIST_DIR="{install}/wordlists"\n'.format(
-            install=tmp_path
-        ),
+        f'INSTALL_DIR="{tmp_path}"\nPLUGINS_DIR="{tmp_path}/plugins"\nWORDLIST_DIR="{tmp_path}/wordlists"\n',
         encoding="utf-8",
     )
     (conf_dir / "osint-deep.conf").write_text(

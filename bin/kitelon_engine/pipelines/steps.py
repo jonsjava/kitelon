@@ -198,9 +198,10 @@ def port_discovery(ctx: ScanContext, manifest: Manifest, host: str, *, full: boo
         msf_dir = manifest.artifact_path("tools", "metasploit", host)
         msf_summary = msf_dir / "summary.json"
         msf_step = f"metasploit-{host}"
-        if not manifest.should_skip(msf_step, msf_summary):
-            if metasploit.run_host_scanners(ctx, host, xml_out, msf_dir):
-                manifest.step_done(msf_step, str(msf_summary.relative_to(ctx.loot_root)))
+        if not manifest.should_skip(msf_step, msf_summary) and metasploit.run_host_scanners(
+            ctx, host, xml_out, msf_dir
+        ):
+            manifest.step_done(msf_step, str(msf_summary.relative_to(ctx.loot_root)))
 
     return ports
 

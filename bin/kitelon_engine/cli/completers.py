@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING, Iterable
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
-from cmd2 import CompletionItem, Choices
-
+from cmd2 import Choices, CompletionItem
 from kitelon_db import get_connection, list_jobs, list_schedules, list_workspaces
+from kitelon_scan_config import SCAN_MODES, VALID_MODE_IDS
+
 from kitelon_engine.config import list_presets
 from kitelon_engine.context import default_install_dir
-from kitelon_scan_config import SCAN_MODES, VALID_MODE_IDS
 
 if TYPE_CHECKING:
     from kitelon_engine.cli.session import SessionContext

@@ -16,7 +16,7 @@ _BIN_DIR = Path(__file__).resolve().parent
 if str(_BIN_DIR) not in sys.path:
     sys.path.insert(0, str(_BIN_DIR))
 
-from kitelon_db import (  # noqa: E402
+from kitelon_db import (
     RESUME_ARG_KEY,
     claim_next_job,
     complete_job,
@@ -35,7 +35,7 @@ from kitelon_db import (  # noqa: E402
     touch_heartbeat,
     touch_job_heartbeat,
 )
-from kitelon_log import get_logger  # noqa: E402
+from kitelon_log import get_logger
 
 INSTALL_DIR = Path(os.environ.get("KITELON_INSTALL_DIR", "/usr/share/kitelon"))
 SCAN_SCRIPT = Path(os.environ.get("KITELON_SCAN_SCRIPT", INSTALL_DIR / "bin" / "kitelon_scan.py"))

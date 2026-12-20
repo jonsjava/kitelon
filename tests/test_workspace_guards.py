@@ -8,7 +8,6 @@ from pathlib import Path
 os.environ.setdefault("LOG_DIR", "/tmp/kitelon-test-logs")
 
 import pytest
-
 from kitelon_db import (
     assert_confined_loot_path,
     confined_workspace_loot_path,

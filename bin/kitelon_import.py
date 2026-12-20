@@ -183,7 +183,7 @@ def parse_scanner_export(
             return parse_burp_json(content)
         except json.JSONDecodeError:
             pass
-    if lower.endswith(".xml") or text_start.startswith(b"<?xml") or text_start.startswith(b"<"):
+    if lower.endswith(".xml") or text_start.startswith((b"<?xml", b"<")):
         try:
             return parse_burp_xml(content)
         except ET.ParseError:

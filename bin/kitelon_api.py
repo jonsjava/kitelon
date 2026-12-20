@@ -28,7 +28,6 @@ from kitelon_db import (
     delete_schedule,
     delete_workspace,
     enqueue_job,
-    job_status,
     ensure_workspace,
     get_connection,
     get_heartbeat,
@@ -36,6 +35,7 @@ from kitelon_db import (
     get_schedule,
     get_workspace_by_alias,
     is_workspace_loot_dir,
+    job_status,
     list_discovered_urls,
     list_domains,
     list_hosts,
@@ -87,7 +87,7 @@ def _package_version() -> str:
 try:
     import uvicorn
     from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
-    from fastapi.responses import FileResponse, JSONResponse, Response
+    from fastapi.responses import FileResponse, Response
     from fastapi.staticfiles import StaticFiles
 except ImportError:
     FastAPI = None  # type: ignore
@@ -197,6 +197,7 @@ def kitelon_is_running() -> bool:
     try:
         r = subprocess.run(
             [str(KITELON_BIN), "--is-running"],
+            check=False,
             capture_output=True,
             text=True,
             timeout=30,

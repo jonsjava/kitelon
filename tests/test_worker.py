@@ -12,9 +12,8 @@ from contextlib import contextmanager
 
 os.environ.setdefault("LOG_DIR", tempfile.mkdtemp(prefix="kitelon-test-logs-"))
 
-import pytest
-
 import kitelon_worker as worker
+import pytest
 
 
 class Recorder:

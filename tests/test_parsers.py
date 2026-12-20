@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
-
+from kitelon_engine.artifacts import Manifest
+from kitelon_engine.context import ScanContext
 from kitelon_engine.findings import Finding, FindingWriter, parse_findings_jsonl
 from kitelon_engine.tools.ffuf import parse_ffuf_json
 from kitelon_engine.tools.webtech import parse_webtech_json
-from kitelon_engine.artifacts import Manifest
-from kitelon_engine.context import ScanContext
-
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -95,7 +92,6 @@ def test_loot_enrich_services_parser(tmp_path: Path):
 
     conn = FakeConn()
     # Monkeypatch insert: import inside test via real function would need DB.
-    from kitelon_db import insert_service
 
     captured: list[tuple] = []
 

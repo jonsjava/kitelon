@@ -24,6 +24,7 @@ def run(ctx: ScanContext) -> int:
         if zap_script.is_file():
             subprocess.run(
                 ["python3", str(zap_script), url, str(out)],
+                check=False,
                 capture_output=True,
                 text=True,
                 timeout=7200,
