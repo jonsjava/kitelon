@@ -505,6 +505,27 @@ install_build_tools() {
     esac
 }
 
+# testssl.sh aborts ("You need to install hexdump") without hexdump.
+# Debian/Ubuntu ship it in bsdextrautils (bookworm / 22.04+) or, on older
+# releases, bsdmainutils; RPM, Arch and SUSE distros ship it in util-linux.
+install_hexdump() {
+    command -v hexdump &>/dev/null && return 0
+    case "$OS" in
+        debian)
+            if apt-cache show bsdextrautils &>/dev/null; then
+                pkg_install_optional bsdextrautils
+            else
+                pkg_install_optional bsdmainutils
+            fi
+            ;;
+        rhel|arch|opensuse)
+            pkg_install_optional util-linux
+            ;;
+    esac
+    command -v hexdump &>/dev/null \
+        || warn_optional "hexdump not found; testssl.sh will not run"
+}
+
 # Install base dependencies
 install_base_dependencies() {
     kl_msg_info "Installing base dependencies..."
@@ -571,6 +592,8 @@ install_base_dependencies() {
         kl_msg_err "Base dependency install failed"
         exit 1
     }
+
+    install_hexdump
 
     if [[ "$OS" == "debian" ]]; then
         pkg_install_optional dnsrecon
