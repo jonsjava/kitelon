@@ -16,7 +16,7 @@ INSTALL_DIR=/usr/share/kitelon
 LOOT_DIR=/usr/share/kitelon/loot
 PLUGINS_DIR=/usr/share/kitelon/plugins
 GO_DIR=~/go/bin
-KITELON_GO_VERSION="1.27.3"
+KITELON_GO_VERSION="1.27.5"
 IS_KALI=0
 DISTRO_ID=""
 
@@ -702,17 +702,17 @@ kitelon_go_tarball_arch() {
 kitelon_go_tarball_sha256() {
     local tarball="$1"
     case "$tarball" in
-        go1.27.3.linux-amd64.tar.gz)
-            echo "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
+        go1.27.5.linux-amd64.tar.gz)
+            echo "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
             ;;
-        go1.27.3.linux-arm64.tar.gz)
-            echo "a06e99309dbcbdca1a8ccd2282c3ee146e55930886e26b4f1193269587165f49"
+        go1.27.5.linux-arm64.tar.gz)
+            echo "6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
             ;;
-        go1.27.3.darwin-amd64.tar.gz)
-            echo "b6f8e931e4ab497fcde6da8ae4499a58f9d258e55c8a80824a516eae5950a750"
+        go1.27.5.darwin-amd64.tar.gz)
+            echo "830cfc7aa9cac957f03908131bee2a0e0e5d5b22f1596e2b5dcdd8740e1ee597"
             ;;
-        go1.27.3.darwin-arm64.tar.gz)
-            echo "dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
+        go1.27.5.darwin-arm64.tar.gz)
+            echo "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
             ;;
         *)
             python3 - <<'PY' "$tarball"
