@@ -26,7 +26,7 @@ loot/workspace/<alias>/
 
 | Mode | Handler | Behaviour |
 |------|---------|-----------|
-| `normal` | `simple.normal` | Optional recon/OSINT, port discovery, web on 80/443 |
+| `normal` | `simple.normal` | Optional recon/OSINT, port discovery (naabu → nmap), web on every HTTP(S) port |
 | `stealth` | `simple.stealth` | Reduced threads, lighter port scan, single web port |
 | `web` | `simple.web` | HTTP/HTTPS web stack only |
 | `web-deep` | `webscan.run` | Web stack + optional ZAP |
@@ -34,7 +34,7 @@ loot/workspace/<alias>/
 | `recon` | `simple.recon` | Subdomain enum + light port scan |
 | `osint` | `osint.run` | WHOIS + theHarvester |
 | `discover` | `discover.run` | CIDR discovery, then normal subset per host |
-| `allports` | `simple.allports` | nmap `-p-` then web on 80/443 |
+| `allports` | `simple.allports` | naabu all ports → nmap (or nmap `-p-`), then web on every HTTP(S) port |
 | `ports-only` | `simple.ports_only` | Full port scan, no follow-on plugins |
 | `ports-quick` | `simple.ports_quick` | Light port scan only |
 | `port` | `simple.port` | Single-port nmap |

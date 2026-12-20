@@ -153,7 +153,7 @@ imports loot when finished (no worker required). Full reference: [docs/CLI.md](d
 
 | Mode | Description |
 |------|-------------|
-| `normal` | Default: DNS, port scan, service plugins, web scans |
+| `normal` | Default: DNS, port scan (naabu → nmap), service plugins, web scans on every HTTP(S) port found |
 | `stealth` | Lightweight, WAF/IPS-aware enumeration |
 | `web` | Web app scan on ports 80 + 443 |
 | `web-deep` | Deep HTTP/HTTPS scan (optional ZAP) |
@@ -161,7 +161,7 @@ imports loot when finished (no worker required). Full reference: [docs/CLI.md](d
 | `discover` | CIDR walk; scan each live host |
 | `recon` | Subdomain enumeration, dnsrecon, archived URLs (gau) |
 | `osint` | WHOIS, theHarvester, optional Shodan/Censys/metagoofil |
-| `allports` | All TCP ports, then web on 80/443 |
+| `allports` | All TCP ports, then web on every HTTP(S) port found |
 | `ports-only` | Full port scan without follow-on modules |
 | `ports-quick` | Light port scan only |
 | `port` | Single-port scan (set `-p`) |
@@ -181,6 +181,8 @@ Run `sudo kitelon --help` for the full command reference.
 - DB password: `/root/.kitelon_db.conf` (chmod 600)
 - API keys: `/root/.kitelon_api_keys.conf`
 - Presets: `conf/` directory
+
+**Scan depth.** `SCAN_DEPTH=quick|standard|deep` (default `standard`) sets how hard scans dig: the web brute-force wordlist (SecLists common.txt, raft-medium-directories, or raft-large-directories plus API endpoints), naabu's port range (top 1000 or all TCP), katana crawl depth, ffuf recursion, and top-50 UDP in deep. Presets: `stealth` = quick, `normal` = standard, `web` = deep (`-pr web`). The installer downloads the wordlists from a pinned SecLists commit and checks their sha256; it stops if that fails (set `KITELON_SKIP_WORDLISTS=1` for offline installs). Details: [docs/TOOLS.md](docs/TOOLS.md#scan-depth-scan_depth).
 
 During install, if `kitelon.conf` exists in the installer directory it is used; otherwise the installer prompts for settings and creates one. See `examples/kitelon.conf` for a documented reference of all options. OSINT API keys (`SHODAN_API_KEY`, `CENSYS_*`) and recon limits (`GAU_MAX_URLS`, `SHODAN_MAX_RESULTS`, etc.) are configurable; preset `osint-deep` raises caps for lab use. PostgreSQL credentials are written to `/root/.kitelon.conf` and `/root/.kitelon_db.conf` when provided.
 
@@ -269,7 +271,9 @@ docker compose exec kitelon-worker kitelon upgrade resume
 
 The scan engine includes:
 
-- **httpx** for HTTP probing (set `HTTPX=1` in config)
+- **naabu** port discovery across all TCP ports, then **nmap** `-sV -sC` on just the open ones
+- **httpx** for HTTP probing (set `HTTPX=1` in config) and finding web servers on any open port
+- **ffuf** content discovery with auto-calibration and stack-aware extensions; **katana** crawling with JavaScript parsing
 - **gowitness** for screenshots (set `GOWITNESS=1`)
 - **enum4linux-ng** and **smbmap** for SMB enumeration
 - **nuclei v3** with templates under `/usr/share/kitelon/plugins/nuclei-templates/`

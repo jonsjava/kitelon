@@ -4,6 +4,7 @@ from kitelon_engine.artifacts import Manifest
 from kitelon_engine.context import ScanContext
 from kitelon_engine.pipelines.steps import port_discovery, recon_pass, web_stack
 from kitelon_engine.tools import httpx, nmap, nuclei
+from kitelon_engine.web_targets import discover_web_targets
 
 
 def _begin(ctx: ScanContext, message: str) -> Manifest:
@@ -19,11 +20,25 @@ def _complete(manifest: Manifest) -> int:
     return 0
 
 
-def _http_ports(ports: list[int], *, fallback: list[int] | None = None) -> list[int]:
-    web = [p for p in ports if p in (80, 443)]
-    if web:
-        return web
-    return fallback or []
+def _web_on_discovered(
+    ctx: ScanContext,
+    manifest: Manifest,
+    ports: list[int],
+    *,
+    fallback: list[tuple[int, str]] | None = None,
+    limit: int | None = None,
+) -> None:
+    """Run the web stack on every HTTP(S) service port_discovery found.
+
+    Ports and schemes come from nmap service names plus an httpx sweep, so web
+    servers on 8080, 8443, 3000, ... are covered with the right scheme.
+    """
+    targets = discover_web_targets(ctx, manifest, ctx.target, ports) or list(fallback or [])
+    if limit is not None:
+        # Prefer TLS when only some ports are scanned (stealth).
+        targets = sorted(targets, key=lambda t: (t[1] != "https", t[0]))[:limit]
+    if targets:
+        web_stack(ctx, manifest, ctx.target, [p for p, _ in targets], dict(targets))
 
 
 def normal(ctx: ScanContext) -> int:
@@ -35,7 +50,7 @@ def normal(ctx: ScanContext) -> int:
 
         osint_pipeline.run(ctx)
     ports = port_discovery(ctx, manifest, ctx.target, full=bool(ctx.options.get("fullportscan")))
-    web_stack(ctx, manifest, ctx.target, _http_ports(ports, fallback=[443] if 443 in ports else [80]))
+    _web_on_discovered(ctx, manifest, ports, fallback=[(80, "http")])
     return _complete(manifest)
 
 
@@ -43,7 +58,7 @@ def stealth(ctx: ScanContext) -> int:
     manifest = _begin(ctx, f"starting stealth scan for {ctx.target}")
     ctx.options.setdefault("threads", 5)
     ports = port_discovery(ctx, manifest, ctx.target, full=False)
-    web_stack(ctx, manifest, ctx.target, (_http_ports(ports, fallback=[443, 80]) or [443])[:1])
+    _web_on_discovered(ctx, manifest, ports, fallback=[(443, "https")], limit=1)
     return _complete(manifest)
 
 
@@ -56,23 +71,21 @@ def web(ctx: ScanContext) -> int:
 def web_http(ctx: ScanContext) -> int:
     port = ctx.port or 80
     manifest = _begin(ctx, f"starting web HTTP port scan for {ctx.target}:{port}")
-    web_stack(ctx, manifest, ctx.target, [port])
+    web_stack(ctx, manifest, ctx.target, [port], {port: "http"})
     return _complete(manifest)
 
 
 def web_https(ctx: ScanContext) -> int:
     port = ctx.port or 443
     manifest = _begin(ctx, f"starting web HTTPS port scan for {ctx.target}:{port}")
-    web_stack(ctx, manifest, ctx.target, [port])
+    web_stack(ctx, manifest, ctx.target, [port], {port: "https"})
     return _complete(manifest)
 
 
 def allports(ctx: ScanContext) -> int:
     manifest = _begin(ctx, f"starting full port scan for {ctx.target}")
     ports = port_discovery(ctx, manifest, ctx.target, full=True)
-    web_ports = _http_ports(ports)
-    if web_ports:
-        web_stack(ctx, manifest, ctx.target, web_ports)
+    _web_on_discovered(ctx, manifest, ports)
     return _complete(manifest)
 
 
@@ -84,6 +97,7 @@ def ports_only(ctx: ScanContext) -> int:
 
 def ports_quick(ctx: ScanContext) -> int:
     manifest = _begin(ctx, f"starting ports-quick scan for {ctx.target}")
+    ctx.options["scan_depth"] = "quick"  # naabu top 1000 ports, no UDP
     port_discovery(ctx, manifest, ctx.target, full=False)
     return _complete(manifest)
 

@@ -2,6 +2,27 @@
 
 All notable changes to Kitelon are documented here.
 
+## [Unreleased]
+
+### Scan depth
+- New `SCAN_DEPTH=quick|standard|deep` (default `standard`) in `kitelon.conf` and presets (`stealth` = quick, `normal` = standard, `web` = deep). It picks the web brute-force wordlist, naabu's port range, katana depth, ffuf recursion, and UDP scanning.
+- Wordlists: quick = SecLists `common.txt` (~4.7k), standard = `raft-medium-directories` (~30k), deep = `raft-large-directories` + `api/api-endpoints` (~62k). Previously every scan used an 8-entry list unless the installer's download happened to work.
+- `install.sh` downloads the wordlists from a pinned SecLists commit, checks each sha256, and stops the install if a download or check fails (`KITELON_SKIP_WORDLISTS=1` skips this for offline installs). The repo's `wordlists/web-brute-common.txt` is now the real SecLists `common.txt`. SecLists attribution added to `NOTICE.md`.
+
+### Port discovery
+- naabu is on by default (`ENABLE_NAABU=1`) and scans all TCP ports (top 1000 for quick and `stealth` mode); nmap `-sV -sC` then scans only the ports naabu found instead of a blind `-p 1-10000`. Without naabu, or if it finds nothing, nmap scans its old range.
+- Deep adds an nmap top-50 UDP scan (`artifacts/nmap/<host>-udp.xml`, `udp_ports` in `artifacts/ports/<host>.json`).
+- `-rr` resume skips naabu, nmap and the UDP scan when they already finished, and reuses naabu's ports if nmap was interrupted.
+- Fix: stealth and `discover` passed nmap `-F` together with `-p`, which nmap rejects; `-F` is now only used without an explicit port list.
+
+### Web
+- `normal`, `stealth` and `allports` run the web stack on every HTTP(S) service, not only ports 80 and 443. Ports and schemes come from nmap service names (`http`, `https`, `ssl/http`, `http-proxy`, …) plus an httpx sweep of the open ports. `full-audit` runs SSL/TLS checks on every https port of discovered hosts.
+- The web stack uses the right scheme per port (e.g. https on 8443) and runs testssl/tlsx on every https port. `web-https -p 8443` now uses https.
+- ffuf is on by default (`ENABLE_FFUF=1`), with `-ac` auto-calibration plus a soft-404 filter (a status/words/lines shape seen on 50+ non-redirect paths, such as a bot-challenge page, is dropped from the results), extensions chosen from the detected stack (webtech/httpx), and recursion depth 1 in deep. When ffuf is enabled and installed, dirsearch/gobuster no longer run on the same port.
+- katana: depth 3 (2 in quick), `-jc` JavaScript crawling, `-kf all` known files, scoped to the scanned host (`-fs fqdn`). Still off by default (`ENABLE_KATANA`).
+- Fix: the engine ran pip's `httpx` client (which installs `/usr/local/bin/httpx` over the ProjectDiscovery link) instead of ProjectDiscovery httpx, so HTTP probes found nothing. Tools are now looked up in Kitelon's Go bin directory (`KITELON_GOBIN`, default `/usr/local/share/kitelon-go/bin`) first, and `install.sh` relinks the Go tools after the pip installs.
+- Fix: katana was called with `-json`, which katana 1.x rejects; it now uses `-jsonl` and logs a failed run.
+
 ## [0.6.0] - 2026-11-06
 
 ### Upgrades

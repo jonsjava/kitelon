@@ -97,7 +97,39 @@ Vendored upstream repos for plugins (not content packs):
 | Asset | URL | Purpose |
 |-------|-----|---------|
 | vulners.nse | https://github.com/vulnersCom/nmap-vulners | Nmap CVE script (`ENABLE_VULNERS`) |
-| web-brute-common.txt | SecLists `Discovery/Web-Content/common.txt` | dirsearch / gobuster / ffuf **wordlist pack** |
+| web-brute-common.txt | SecLists `Discovery/Web-Content/common.txt` (~4.7k) | `SCAN_DEPTH=quick` wordlist; also shipped in the repo as the offline fallback |
+| web-brute-medium.txt | SecLists `Discovery/Web-Content/raft-medium-directories.txt` (~30k) | `SCAN_DEPTH=standard` wordlist |
+| web-brute-large.txt | SecLists `Discovery/Web-Content/raft-large-directories.txt` (~62k) | source for the deep list |
+| web-api-endpoints.txt | SecLists `Discovery/Web-Content/api/api-endpoints.txt` | source for the deep list |
+| web-brute-deep.txt | built by `install.sh`: raft-large + API endpoints, de-duplicated | `SCAN_DEPTH=deep` wordlist |
+
+SecLists files come from one pinned commit (`KITELON_SECLISTS_COMMIT` in `install.sh`) and each is checked against a sha256 in `install.sh`. A failed download or checksum mismatch stops the install. For an offline install, set `KITELON_SKIP_WORDLISTS=1`; scans then use the repo's `web-brute-common.txt` for every depth.
+
+---
+
+## Scan depth (`SCAN_DEPTH`)
+
+`SCAN_DEPTH=quick|standard|deep` in `kitelon.conf` (default `standard`; presets: `stealth` = quick, `normal` = standard, `web` = deep).
+
+| | quick | standard | deep |
+|---|---|---|---|
+| Brute-force wordlist | common.txt | raft-medium-directories | raft-large-directories + API endpoints |
+| naabu ports | top 1000 | all TCP | all TCP |
+| nmap UDP | no | no | top 50 (`-sU -sV --version-light`) |
+| ffuf recursion | no | no | depth 1 |
+| ffuf timeout per port | 30 min | 1 h | 3 h |
+| katana depth | 2 | 3 | 3 |
+
+If a tier's list is not installed the engine logs it and falls back (deep → large → medium → common).
+
+## How the engine calls the scanners
+
+| Step | Arguments / behavior |
+|------|----------------------|
+| Port discovery | `naabu -host H -p -` (or `-top-ports 1000` for quick and `stealth` mode), then `nmap -Pn -sV -sC -p <ports naabu found>` (+ `-O`, `vulners` when enabled). Without naabu, or if it finds nothing, nmap scans `1-10000` itself (`-p-` with `-fp`). Deep adds `nmap -sU --top-ports 50` to `artifacts/nmap/<host>-udp.xml`; open UDP ports are listed as `udp_ports` in `artifacts/ports/<host>.json`. |
+| Web ports | Every open TCP port nmap names as a web service (`http`, `https`, `ssl/http`, `http-proxy`, `http-alt`, …; `tunnel="ssl"` means https) plus every port an `httpx -ports` sweep of the open ports answers on (`artifacts/web/<host>/httpx-ports.json`). httpx's scheme wins. testssl/tlsx run on every https port, not only 443. |
+| ffuf | `-ac` auto-calibration, then Kitelon drops any non-redirect status/words/lines shape seen on 50+ paths (soft 404s and bot-challenge pages that `-ac` misses; recorded as `kitelon_soft404` in the JSON), `-mc 200,204,301,302,307,401,403`, `-e` extensions from the detected stack (webtech + httpx tech: PHP/WordPress/… → `.php`, ASP.NET/IIS → `.aspx,.asp,.ashx`, Java/Tomcat/… → `.jsp,.do,.action`, ColdFusion → `.cfm`, Perl/CGI → `.pl,.cgi`), `-recursion -recursion-depth 1` in deep. When ffuf is enabled and installed, dirsearch/gobuster do not run on that port; otherwise they run with the same tier wordlist. |
+| katana | `-d 3` (`2` for quick), `-jc` (JavaScript parsing), `-kf all` (robots.txt, sitemap.xml), `-fs fqdn` (stay on the scanned host). |
 
 ---
 
