@@ -4,6 +4,8 @@ All notable changes to Kitelon are documented here.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
 ### Scan depth
 - New `SCAN_DEPTH=quick|standard|deep` (default `standard`) in `kitelon.conf` and presets (`stealth` = quick, `normal` = standard, `web` = deep). It picks the web brute-force wordlist, naabu's port range, katana depth, ffuf recursion, and UDP scanning.
 - Wordlists: quick = SecLists `common.txt` (~4.7k), standard = `raft-medium-directories` (~30k), deep = `raft-large-directories` + `api/api-endpoints` (~62k). Previously every scan used an 8-entry list unless the installer's download happened to work.
@@ -22,6 +24,13 @@ All notable changes to Kitelon are documented here.
 - katana: depth 3 (2 in quick), `-jc` JavaScript crawling, `-kf all` known files, scoped to the scanned host (`-fs fqdn`). Still off by default (`ENABLE_KATANA`).
 - Fix: the engine ran pip's `httpx` client (which installs `/usr/local/bin/httpx` over the ProjectDiscovery link) instead of ProjectDiscovery httpx, so HTTP probes found nothing. Tools are now looked up in Kitelon's Go bin directory (`KITELON_GOBIN`, default `/usr/local/share/kitelon-go/bin`) first, and `install.sh` relinks the Go tools after the pip installs.
 - Fix: katana was called with `-json`, which katana 1.x rejects; it now uses `-jsonl` and logs a failed run.
+
+### SSL/TLS
+- Fix: testssl.sh produced nothing in the Docker image because the image had no `hexdump` (testssl exited 244 with "You need to install hexdump"). `install.sh` now installs it: `bsdextrautils` on Debian/Ubuntu (`bsdmainutils` on older releases) and `util-linux` on RPM, Arch and SUSE. It warns if hexdump is still missing.
+- A failed testssl run is now logged with its exit code and the last lines of its stderr, instead of failing silently. The output directory is created before testssl runs.
+
+### CI
+- CI runs `ruff check` (ruff pinned to 0.17.8 in `requirements-dev.txt`) before pytest, and the existing lint errors are fixed. Rules that would break Python 3.10 hosts (e.g. Ubuntu 22.04) are disabled in `pyproject.toml`.
 
 ## [0.6.0] - 2026-11-06
 
