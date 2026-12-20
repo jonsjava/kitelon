@@ -4,6 +4,11 @@ All notable changes to Kitelon are documented here.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-19
+
+### Install / Docker
+- Go 1.27.3 -> 1.27.5 (`KITELON_GO_VERSION` and the pinned tarball sha256s in `install.sh`). Fixes six HIGH Go stdlib CVEs (CVE-2026-97044, -97047, -97048, -97049, -97050, -97053) that Trivy found in the image's Go toolchain, which blocked publishing the 0.7.0 image. 0.7.0 was tagged but its image was never pushed; use 0.7.1.
+
 ## [0.7.0] - 2026-12-19
 
 ### Scan depth
