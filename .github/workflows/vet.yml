@@ -10,8 +10,10 @@ on:
 
 permissions:
   contents: read
-  issues: write
-  pull-requests: write
+
+env:
+  VET_VERSION: v1.19.0
+  VET_SHA256: 4e39ea7fb7c11e1edcdcf41a3c71766f62fb7f4533930b850afbd1bb441bb221
 
 jobs:
   vet:
@@ -20,14 +22,52 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      # vet-action only scans push and pull_request events. It throws on
-      # workflow_dispatch and is a no-op on schedule, so skip it when called
-      # from docker-weekly (scheduled or manual). Push/PR runs still scan.
-      - name: Scan dependencies with vet
-        if: contains(fromJSON('["push", "pull_request", "pull_request_target"]'), github.event_name)
-        uses: safedep/vet-action@v1.1.12
+      - uses: actions/setup-python@v6
         with:
-          version: v1.19.0
-          add-step-summary: true
+          python-version: "3.12"
+
+      - name: Install vet
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o vet.tar.gz "https://github.com/safedep/vet/releases/download/$VET_VERSION/vet_Linux_x86_64.tar.gz"
+          echo "$VET_SHA256  vet.tar.gz" | sha256sum -c
+          tar xzf vet.tar.gz vet
+
+      # The malicious-package database only answers for exact versions, so scan what
+      # pip would install today, dependencies included. Nothing is installed, and
+      # wheels only, because building a source package would run its code.
+      - name: Resolve exact package versions
+        run: |
+          mkdir -p "$RUNNER_TEMP/scan/.github"
+          cp -r .github/workflows "$RUNNER_TEMP/scan/.github/"
+          pip install --quiet --dry-run --ignore-installed --only-binary :all: \
+            --report "$RUNNER_TEMP/pip.json" -r requirements-dev.txt
+          jq -r '.install[].metadata | "\(.name)==\(.version)"' "$RUNNER_TEMP/pip.json" \
+            | sort | tee "$RUNNER_TEMP/scan/requirements.txt"
+
+      # Fails on a known malicious package or a match in .github/vet-policy.yml.
+      - name: Scan dependencies with vet
         env:
+          VET_COMMUNITY_MODE: "true"  # no API key
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail  # or tee hides a failed scan
+          cd "$RUNNER_TEMP"
+          rc=0
+          ./vet --no-banner --log vet.log scan -s -D scan --malware-query --fail-fast \
+            --filter-suite "$GITHUB_WORKSPACE/.github/vet-policy.yml" \
+            --report-markdown-summary summary.md | tee vet.out || rc=$?
+          if [ -f summary.md ]; then cat summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+          echo "No record in the malicious package database, good or bad:"
+          sed -n 's/.*No malware analysis result found for package ECOSYSTEM_\([^"]*\)".*/  \1/p' vet.log | sort -u
+          [ "$rc" = 0 ] || exit "$rc"
+          # vet passes even when every lookup fails, so check that some worked.
+          if ! grep -qE '[1-9][0-9]*/[0-9]+ libraries were scanned for malware' vet.out; then
+            echo "::error::vet checked no packages against the malicious package database"
+            exit 1
+          fi
+          # A lookup that breaks is only logged. "NotFound" just means no record.
+          if grep -E 'Enricher malysis.* failed|Quota limit exceeded' vet.log | grep -v 'code = NotFound'; then
+            echo "::error::some malicious package lookups failed"
+            exit 1
+          fi

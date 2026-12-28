@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import secrets
 import shutil
 import sys
 from pathlib import Path
@@ -120,7 +121,11 @@ def export_pdf_bytes(
             f"wkhtmltopdf not found. Install with: {wkhtmltopdf_install_hint()}"
         )
 
-    config = pdfkit.configuration(wkhtmltopdf=str(wkhtml))
+    # pdfkit lets <meta name="pdfkit-..."> tags in the HTML set wkhtmltopdf options
+    # (CVE-2025-26240, no fixed release). An unguessable prefix turns that off.
+    config = pdfkit.configuration(
+        wkhtmltopdf=str(wkhtml), meta_tag_prefix=secrets.token_hex(16)
+    )
     options = {
         "enable-local-file-access": None,
         "quiet": "",

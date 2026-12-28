@@ -23,8 +23,6 @@ jobs:
     uses: ./.github/workflows/vet.yml
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
 
   clamav:
     uses: ./.github/workflows/malware-scan.yml
