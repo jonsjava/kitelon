@@ -283,7 +283,7 @@ The scan engine includes:
 - **naabu** port discovery across all TCP ports, then **nmap** `-sV -sC` on just the open ones
 - **httpx** for HTTP probing (set `HTTPX=1` in config) and finding web servers on any open port
 - **ffuf** content discovery with auto-calibration and stack-aware extensions; **katana** crawling with JavaScript parsing
-- **gowitness** for screenshots (set `GOWITNESS=1`)
+- **gowitness** for screenshots (needs Chrome or Chromium; the Docker image has it)
 - **enum4linux-ng** and **smbmap** for SMB enumeration
 - **nuclei v3** with templates under `/usr/share/kitelon/plugins/nuclei-templates/`
 - **Resume scans** with `-rr` to skip steps that already produced loot

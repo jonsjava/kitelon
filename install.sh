@@ -977,6 +977,41 @@ setup_go() {
     mkdir -p "$GO_DIR"
 }
 
+# Browser for gowitness screenshots. An installed Chrome or Chromium is kept.
+install_screenshot_browser() {
+    local name
+    for name in google-chrome google-chrome-stable chromium chromium-browser; do
+        # On Ubuntu, chromium-browser can be a stub that only asks for the snap.
+        if command -v "$name" &>/dev/null && "$name" --version &>/dev/null; then
+            kl_msg_ok "Screenshot browser already installed ($name)"
+            return 0
+        fi
+    done
+
+    case "$DISTRO_ID" in
+        ubuntu|pop)
+            # Ubuntu only has Chromium as a snap, which doesn't work in Docker.
+            if [[ -z "${KITELON_DOCKER:-}" || "$(dpkg --print-architecture)" != amd64 ]]; then
+                kl_msg_warn "No Chrome or Chromium found: install one to get screenshots (e.g. sudo snap install chromium)"
+                return 0
+            fi
+            # Google's repository, so every image build gets the current version.
+            local key=/usr/share/keyrings/google-chrome.gpg
+            curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --batch --yes --dearmor -o "$key" || return 1
+            echo "deb [arch=amd64 signed-by=$key] https://dl.google.com/linux/chrome/deb/ stable main" \
+                > /etc/apt/sources.list.d/google-chrome.list
+            apt-get update -qq && apt-get install -y --no-install-recommends google-chrome-stable
+            ;;
+        *)
+            if [[ "$OS" == macos ]]; then
+                kl_msg_warn "No Chrome or Chromium found: install one to get screenshots"
+                return 0
+            fi
+            pkg_install_optional chromium
+            ;;
+    esac
+}
+
 # Install Metasploit Framework + local MSF DB (msfdb)
 install_metasploit() {
     kl_msg_info "Installing Metasploit Framework..."
@@ -2007,6 +2042,7 @@ main() {
     setup_go
 
     install_metasploit || kl_msg_warn "Metasploit setup had errors (continuing)"
+    install_screenshot_browser || kl_msg_warn "Screenshot browser install failed (gowitness needs Chrome or Chromium)"
 
     # Install tools by category (optional; failures must not block kitelon install)
     install_go_tools || kl_msg_warn "Go tools install had errors (continuing)"

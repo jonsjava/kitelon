@@ -42,7 +42,7 @@ from kitelon_engine.tools import testssl as testssl_tool
 NMAP_XML = (FIXTURES / "nmap" / "full.xml").read_text(encoding="utf-8")
 SWEEP_XML = '<nmaprun><host><status state="up"/><address addr="192.0.2.10" addrtype="ipv4"/></host></nmaprun>'
 TOOLS = (
-    "nmap", "naabu", "httpx", "webtech", "gowitness", "wafw00f", "nuclei", "katana", "tlsx", "nikto",
+    "nmap", "naabu", "httpx", "webtech", "gowitness", "chromium", "wafw00f", "nuclei", "katana", "tlsx", "nikto",
     "ffuf", "dirsearch", "gobuster", "enum4linux-ng", "smbmap", "ssh-audit", "msfconsole", "subfinder",
     "dnsx", "dnsrecon", "gau", "whois", "theHarvester",
 )

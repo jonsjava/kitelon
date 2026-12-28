@@ -99,7 +99,7 @@ services:
   kitelon-scan:
     profiles: [scan]
     image: kitelon:local
-    entrypoint: ["/usr/local/bin/kitelon-entrypoint.sh", "scan"]
+    entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/kitelon-entrypoint.sh", "scan"]
     environment: *kitelon-env
     volumes: *kitelon-volumes
     depends_on:
