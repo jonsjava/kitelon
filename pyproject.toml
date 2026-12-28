@@ -26,3 +26,8 @@ extend-immutable-calls = ["fastapi.File", "fastapi.Query", "fastapi.Form", "fast
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["bin"]
+
+[tool.coverage.run]
+source = ["bin"]
+# Third-party sample script (OWASP ZAP), run as its own process.
+omit = ["bin/zap-scan.py"]

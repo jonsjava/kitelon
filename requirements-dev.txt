@@ -1,3 +1,14 @@
 pytest>=8.0
+pytest-cov>=5.0
 # Pinned: ruff's default rule set changes between versions (see pyproject.toml).
 ruff==0.17.8
+# What the code under test needs at run time (install.sh installs these on a real system).
+psycopg[binary]
+fastapi
+python-multipart
+uvicorn
+croniter
+cmd2
+pdfkit
+# FastAPI's test client
+httpx

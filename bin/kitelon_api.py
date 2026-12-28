@@ -542,6 +542,7 @@ def create_app() -> FastAPI:
                         priority=30,
                         created_by="api:report.pdf",
                     )
+                    conn.commit()  # the error below rolls back whatever isn't committed
                     raise HTTPException(
                         409,
                         f"Report not ready: queued job #{job_id}. Retry download in a moment.",

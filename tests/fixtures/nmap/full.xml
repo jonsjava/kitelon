@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap">
+  <host>
+    <status state="up"/>
+    <address addr="192.0.2.10" addrtype="ipv4"/>
+    <address addr="00:11:22:33:44:55" addrtype="mac"/>
+    <hostnames><hostname name="www.example.com" type="user"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22">
+        <state state="open"/>
+        <service name="ssh" product="OpenSSH" version="8.9p1"><cpe>cpe:/a:openbsd:openssh:8.9p1</cpe></service>
+      </port>
+      <port protocol="tcp" portid="80"><state state="open"/><service name="http" product="nginx"/></port>
+      <port protocol="tcp" portid="443">
+        <state state="open"/>
+        <service name="http" tunnel="ssl" product="nginx" version="1.24.0"/>
+        <script id="vulners" output="CVE-2024-0003 5.0 https://vulners.com/cve/CVE-2024-0003 CVE-2024-0004">
+          <table key="cpe:/a:nginx:nginx:1.24.0">
+            <table>
+              <elem key="id">CVE-2024-0001</elem><elem key="cvss">9.8</elem><elem key="type">cve</elem>
+            </table>
+            <table><elem key="id">CVE-2024-0002</elem><elem key="cvss">bad</elem></table>
+            <table><elem key="id">EDB-1</elem></table>
+          </table>
+        </script>
+      </port>
+      <port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds"/></port>
+      <port protocol="tcp" portid="8080"><state state="open"/><service name="http-proxy"/></port>
+      <port protocol="tcp" portid="25"><state state="closed"/></port>
+    </ports>
+    <os>
+      <osmatch name="Linux 5.X" accuracy="98"/>
+      <osmatch name="Linux 4.X" accuracy="90"/>
+    </os>
+  </host>
+</nmaprun>

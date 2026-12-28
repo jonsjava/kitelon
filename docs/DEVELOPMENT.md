@@ -2,20 +2,30 @@
 
 ## Local tests
 
-Install dev dependencies and run parser/fixture tests (no network, no root):
+Install the dev dependencies and run the tests (no network, no root):
 
 ```bash
 pip install -r requirements-dev.txt
-PYTHONPATH=bin pytest tests/ -q
+pytest
 ```
 
-Tests cover ffuf/webtech JSON parsers, findings schema, manifest resume logic, and nmap service import.
+Tests that need PostgreSQL are skipped unless `KITELON_TEST_DB_URL` points at a server where they may create databases. Each run creates its own database and drops it afterwards. To run everything:
+
+```bash
+docker run -d --name kitelon-test-pg -e POSTGRES_PASSWORD=kitelon -p 127.0.0.1:15432:5432 postgres:16-alpine
+export KITELON_TEST_DB_URL=postgresql://postgres:kitelon@127.0.0.1:15432/postgres
+pytest --cov --cov-report=term-missing:skip-covered
+```
+
+CI does the same and fails below 85% line coverage of `bin/` (`bin/zap-scan.py`, a third-party sample, isn't counted). Without a database, coverage comes out lower.
+
+Shared fixtures are in `tests/conftest.py`: `db` (empty database and install directory), `workspace` (sample loot on disk) and `imported` (the same loot imported, with reports). `tests/test_engine.py` runs every scan mode with stand-ins for the external tools; a new scan mode must be added to its `MODES` table.
 
 ## CI
 
 GitHub Actions workflows on every push and pull request to `main`:
 
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — **test** (`pytest tests/`)
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — **test** (ruff, then pytest with PostgreSQL on Python 3.12 and 3.13; fails below 85% coverage)
 - [`.github/workflows/vet.yml`](../.github/workflows/vet.yml) — **vet** ([SafeDep vet](https://github.com/safedep/vet/releases) dependency scan; PRs scan changed manifests)
 - [`.github/workflows/malware-scan.yml`](../.github/workflows/malware-scan.yml) — **clamav** ([ClamAV](https://www.clamav.net/) file scan on the Ubuntu runner; definitions cached between runs)
 - [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml) — **publish** (on `v*` tags: reusable `test`/`vet`/`clamav` jobs, then Docker build, Trivy, push to Docker Hub)

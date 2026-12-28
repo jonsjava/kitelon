@@ -1049,29 +1049,6 @@ class KitelonShell(Cmd):
             return self._success()
         return self._success(msg)
 
-    # --- rich help ---
-
-    def help_scan(self) -> None:
-        """Detailed scan modes and options."""
-        self.poutput("Scan modes:")
-        for mode in SCAN_MODES:
-            self.poutput(f"  {mode['id']:14} {mode['description']}")
-        self.poutput("\nScan options:")
-        for opt in SCAN_OPTIONS:
-            flag = opt.get("flag") or ""
-            self.poutput(f"  {opt['id']:14} {flag:8} {opt['description']}")
-        self.poutput("\nOSINT / recon (0.3.5):")
-        self.poutput("  -o         whois, theHarvester; Shodan/Censys when SHODAN_API_KEY / CENSYS_* set")
-        self.poutput("  -re        subfinder, dnsx, dnsrecon, gau (limits from kitelon.conf or preset)")
-        self.poutput("  -pr NAME   osint-conservative (stock caps) or osint-deep (raised caps, metagoofil on)")
-        self.poutput("\nExecution:")
-        self.poutput("  (default)  enqueue background job (worker imports loot)")
-        self.poutput("  --sync     run scan in foreground, import loot when done")
-        self.poutput("  --wait     block until queued job completes")
-        self.poutput("\nExample:")
-        self.poutput("  scan -t example.com -w demo -m normal -o -re -pr osint-deep")
-        self.poutput("\nFor argparse flags: scan -h")
-
     # --- completion ---
 
     @staticmethod
@@ -1107,9 +1084,12 @@ class KitelonShell(Cmd):
                     return Completions()
                 hosts = [r["hostname"] for r in list_workspace_ssl_scans(alias)]
                 return self.basic_complete(text, line, beg, end, hosts)
-            # workspace show <ALIAS>
-            if len(tokens) == 3 or (len(tokens) >= 3 and tokens[2] != "ssl"):
+            # workspace show <ALIAS> [DETAIL]
+            if len(tokens) == 2:
                 return self.basic_complete(text, line, beg, end, workspace_aliases(self.session))
+            if len(tokens) == 3:
+                details = ["ssl", "services", "tech", "urls", "scan-runs"]
+                return self.basic_complete(text, line, beg, end, details)
         sub = line[:beg].split()[1]
         if sub in ("update", "delete", "rename-host"):
             return self.basic_complete(text, line, beg, end, workspace_aliases(self.session))
