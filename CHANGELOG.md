@@ -2,7 +2,7 @@
 
 All notable changes to Kitelon are documented here.
 
-## [Unreleased]
+## [0.8.2] - 2026-12-28
 
 ### Security
 - PDF export no longer lets `<meta>` tags in a report's HTML set wkhtmltopdf options (CVE-2025-26240 in `pdfkit`, which has no fixed release).
