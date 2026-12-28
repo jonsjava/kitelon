@@ -172,25 +172,31 @@ def _config_from_merged(merged: dict[str, str], install_dir: Path) -> dict[str, 
 
 
 def _out_of_scope(paths: tuple[Path, ...]) -> list[str]:
-    """Patterns from the bash array OUT_OF_SCOPE=(...); the last file that sets it wins."""
+    """Patterns from the bash array OUT_OF_SCOPE=(...) in every settings file, combined.
+
+    Other settings are overridden by the later file. Here that would let the empty
+    default in one file silently cancel the exclusions in another.
+    """
     patterns: list[str] = []
     for path in paths:
         if not path.is_file():
             continue
         text = path.read_text(errors="replace")
+        in_file: list[str] = []
         for match in re.finditer(r"^\s*OUT_OF_SCOPE=\((.*?)\)\s*$", text, re.MULTILINE | re.DOTALL):
-            patterns = shlex.split(match.group(1), comments=True)
+            in_file = shlex.split(match.group(1), comments=True)
+        patterns += in_file
     return [p for p in patterns if p]
 
 
 def matches_scope_pattern(host: str, patterns: list[str]) -> bool:
-    """Same rule as the kitelon script: an unanchored regular expression."""
+    """Same rule as the kitelon script: an unanchored regular expression, ignoring case."""
     for pattern in patterns:
         try:
-            if re.search(pattern, host):
+            if re.search(pattern, host, re.IGNORECASE):
                 return True
         except re.error:
-            if pattern in host:
+            if pattern.lower() in host.lower():
                 return True
     return False
 

@@ -80,5 +80,7 @@ def run_recon_pipeline(
 ) -> list[str]:
     hosts = [ctx.target]
     for spec in registry.for_pipeline("recon", ctx):
-        hosts = run_plugin(ctx, manifest, spec, hosts)
+        # Filter after every step, so later ones never touch an out-of-scope name.
+        found = run_plugin(ctx, manifest, spec, hosts)
+        hosts = [host for host in found if ctx.in_scope(host)]
     return hosts

@@ -806,10 +806,11 @@ function init {
   echo -e "$KL_C_INFO[*]$KL_RESET Saving loot to $LOOT_DIR $KL_C_INFO[$KL_RESET${KL_C_OK}OK${KL_RESET}$KL_C_INFO]$KL_RESET"
   kitelon_init_workspace_dirs "$LOOT_DIR"
   TARGET="$(echo $TARGET | sed 's/https:\/\///g' | sed 's/http:\/\///g')"
-  rm -f /tmp/out_of_scope 2> /dev/null
-  for key in "${OUT_OF_SCOPE[@]}"; do echo $TARGET | egrep ${key} >> /tmp/out_of_scope 2> /dev/null; done;
-  OUT_OF_SCOPE_NUM=$(wc -l /tmp/out_of_scope 2> /dev/null | awk '{print $1}' 2> /dev/null)
-  if [[ $OUT_OF_SCOPE_NUM > 0 ]]; then
+  local pattern out_of_scope=0
+  for pattern in "${OUT_OF_SCOPE[@]}"; do
+    if [[ -n "$pattern" ]] && grep -Eiq -- "$pattern" <<< "$TARGET"; then out_of_scope=1; fi
+  done
+  if [[ "$out_of_scope" == 1 ]]; then
     echo -e "$KL_C_INFO[$KL_RESET${KL_C_ERR}i${KL_RESET}$KL_C_INFO] $TARGET is out of scope. Skipping! $KL_RESET"
     exit
   else

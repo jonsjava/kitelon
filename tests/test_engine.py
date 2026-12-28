@@ -19,7 +19,7 @@ import pytest
 from conftest import FIXTURES
 from kitelon_engine import pipeline
 from kitelon_engine.checks import headers
-from kitelon_engine.context import ScanContext
+from kitelon_engine.context import OutOfScopeError, ScanContext
 from kitelon_engine.pipelines.registry import PIPELINES, get_pipeline
 from kitelon_engine.runs import iter_runs, load_coverage
 from kitelon_engine.tools import (
@@ -559,3 +559,73 @@ def test_censys(engine, monkeypatch):
     assert not censys.run_censys(_ctx(engine, censys_mode="certs", **keys), "example.com", out)
     monkeypatch.setitem(sys.modules, "censys.search", None)
     assert not censys.run_censys(_ctx(engine, **keys), "example.com", out)
+
+
+# --- OUT_OF_SCOPE ---
+
+
+@pytest.fixture
+def scope(engine):
+    def set_patterns(*patterns):
+        quoted = " ".join(f"'{p}'" for p in patterns)
+        (engine.install / "kitelon.conf").write_text(f"OUT_OF_SCOPE=({quoted})\n", encoding="utf-8")
+
+    return set_patterns
+
+
+def _touched(engine):
+    return " ".join(" ".join(args) for _, args in engine.fake.calls)
+
+
+@pytest.mark.parametrize("mode", sorted(set(PIPELINES) - {"discover"}))
+def test_out_of_scope_target_is_never_scanned(engine, scope, mode):
+    scope(r"^secret\.")
+    with pytest.raises(OutOfScopeError, match="secret.example.com is out of scope"):
+        # A job can't lift the restriction with its own options.
+        pipeline.run_scan(
+            target="https://SECRET.example.com/x", mode=mode, workspace="demo",
+            install_dir=engine.install, options={"out_of_scope": []},
+        )
+    if not mode.startswith("batch-"):  # only batch modes read the target file
+        with pytest.raises(OutOfScopeError):
+            pipeline.run_scan(
+                target="secret.example.com", mode=mode, workspace="demo",
+                install_dir=engine.install, options={"target_file": "targets.txt"},
+            )
+    assert engine.fake.calls == []
+
+
+@pytest.mark.parametrize("mode", ["recon", "full-audit", "normal"])
+def test_recon_drops_out_of_scope_hosts(engine, scope, mode):
+    scope("^API")
+    covered = _scan(engine, mode, recon=True)
+    assert {host for host, _, _ in covered} == {"example.com"}
+    assert "api.example.com" not in _touched(engine)
+    assert "skipping api.example.com" in (engine.loot / "scan.log").read_text(encoding="utf-8")
+
+
+def test_batch_skips_out_of_scope_targets(engine, scope, tmp_path):
+    scope(r"^b\.")
+    targets = tmp_path / "targets.txt"
+    targets.write_text("a.example.com\nhttps://B.example.com/\n", encoding="utf-8")
+    # The job's own target is only a label when there is a target file.
+    covered = _scan(engine, "batch-ports", target="b.example.com", target_file=str(targets))
+    assert {host for host, _, _ in covered} == {"a.example.com"}
+    assert "b.example.com" not in _touched(engine).lower()
+
+
+def test_discover_range_is_filtered_per_address(engine, scope):
+    scope(r"^192\.0\.2\.0$")
+    assert ("192.0.2.10", "nmap", None) in _scan(engine, "discover", target="192.0.2.0/28")
+    scope(r"^192\.0\.2\.10$")
+    engine.fake.calls.clear()
+    assert _scan(engine, "discover", target="192.0.2.0/28") == {}
+    assert engine.fake.names() == ["nmap"]  # the sweep, told to leave it out
+
+
+def test_scan_command_reports_out_of_scope(engine, scope, monkeypatch, capsys):
+    scope("example")
+    monkeypatch.setattr(sys, "argv", ["kitelon_scan.py", "-t", "example.com", "-w", "demo", "--job-id", "3"])
+    assert kitelon_scan.main() == 1
+    assert "example.com is out of scope" in capsys.readouterr().err
+    assert engine.fake.calls == []

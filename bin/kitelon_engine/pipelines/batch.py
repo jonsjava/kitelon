@@ -27,7 +27,8 @@ def _run_batch(ctx: ScanContext, pipeline_fn, label: str) -> int:
             scan_id=ctx.scan_id,
             options=dict(ctx.options),
         )
-        pipeline_fn(sub)
+        if ctx.in_scope(sub.target):
+            pipeline_fn(sub)
     return 0
 
 

@@ -25,6 +25,7 @@ from kitelon_db import (
 from kitelon_loot import generate_reports, import_loot
 from kitelon_scan_config import VALID_MODE_IDS, merge_job_scan_args
 
+from kitelon_engine.context import OutOfScopeError
 from kitelon_engine.pipeline import run_scan
 
 INSTALL_DIR = Path(os.environ.get("KITELON_INSTALL_DIR", "/usr/share/kitelon"))
@@ -140,7 +141,7 @@ def run_sync_scan(
                 loot_dir = workspace_loot_dir(workspace)
                 import_loot(loot_dir, workspace)
                 generate_reports(loot_dir, workspace)
-    except ScanBlocked as exc:
+    except (ScanBlocked, OutOfScopeError) as exc:
         raise CliError(str(exc)) from exc
     return exit_code
 
