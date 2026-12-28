@@ -5,6 +5,10 @@ from pathlib import Path
 from kitelon_engine.context import ScanContext
 from kitelon_engine.tools.base import hostname_from_url, run_cmd, tool_path
 
+# Part of what nuclei prints (and still exits 0) when it drops a target that keeps
+# failing to answer. Without -silent, which would hide it.
+_GAVE_UP = "from target list as found unresponsive"
+
 
 def run_nuclei(
     ctx: ScanContext,
@@ -20,8 +24,7 @@ def run_nuclei(
 
     args = [
         nuclei,
-        "-silent",
-        "-stats",
+        "-no-color",
         "-target",
         target_url,
         "-o",
@@ -41,7 +44,12 @@ def run_nuclei(
     if proc.stdout.strip() and not output.is_file():
         output.write_text(proc.stdout, encoding="utf-8")
     _import_nuclei_output(ctx, target_url, output)
-    return proc.returncode == 0
+    if proc.returncode != 0:
+        return False
+    if _GAVE_UP in proc.stderr:
+        ctx.log(f"nuclei gave up on {target_url} after too many errors; its results are incomplete")
+        return False
+    return True
 
 
 def _import_nuclei_output(ctx: ScanContext, target_url: str, output: Path) -> None:

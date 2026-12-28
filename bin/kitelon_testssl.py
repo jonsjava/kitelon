@@ -610,7 +610,9 @@ def import_testssl_scan(
         sev = _map_testssl_severity(item.get("severity", "INFO"))
         name = item.get("finding", "SSL finding")
         if not name.lower().startswith("ssl"):
-            name = f"SSL/TLS: {name}"
+            # Some findings are just a value ("T", "--"), which needs its label.
+            label = f"{item['id']}: " if len(name) < 4 and item.get("id") else ""
+            name = f"SSL/TLS: {label}{name}"
         evidence_parts = [p for p in (item.get("id"), item.get("cve"), item.get("cwe")) if p]
         evidence = " · ".join(evidence_parts) if evidence_parts else None
         insert_vulnerability(

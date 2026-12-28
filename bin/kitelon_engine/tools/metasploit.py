@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -106,6 +107,18 @@ def _module_slug(module: str) -> str:
     return module.replace("/", "_").replace("auxiliary_scanner_", "")
 
 
+def _temp_for_msf(text: str, suffix: str) -> Path:
+    """A private temporary file that the user msfconsole runs as can read."""
+    with tempfile.NamedTemporaryFile(
+        mode="w", prefix="kitelon-msf-", suffix=suffix, delete=False, encoding="utf-8"
+    ) as handle:
+        handle.write(text)
+    run_as = _msf_run_as_user()
+    if run_as:
+        shutil.chown(handle.name, user=run_as)
+    return Path(handle.name)
+
+
 def _write_resource_script(host: str, port: int, module: str) -> Path:
     lines = [
         f"use {module}",
@@ -115,15 +128,7 @@ def _write_resource_script(host: str, port: int, module: str) -> Path:
         "run",
         "exit",
     ]
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        prefix="kitelon-msf-",
-        suffix=".rc",
-        delete=False,
-        encoding="utf-8",
-    ) as rc_file:
-        rc_file.write("\n".join(lines) + "\n")
-    return Path(rc_file.name)
+    return _temp_for_msf("\n".join(lines) + "\n", ".rc")
 
 
 def _msf_run_as_user() -> str | None:
@@ -150,21 +155,15 @@ def _import_nmap(ctx: ScanContext, host: str, nmap_xml: Path, out_dir: Path) -> 
     msf = which("msfconsole")
     if not msf or not nmap_xml.is_file():
         return
-    script_path = out_dir / "db_import.rc"
-    script_path.write_text(
-        "\n".join(
-            [
-                f"db_import {nmap_xml.resolve()}",
-                "hosts",
-                "services",
-                "exit",
-            ]
-        )
-        + "\n",
-        encoding="utf-8",
-    )
     timeout = int(ctx.options.get("msf_module_timeout", 300))
-    rc, text = _run_msfconsole(ctx, script_path, timeout=timeout)
+    # A copy, because the loot directory is closed to other users.
+    xml = _temp_for_msf(nmap_xml.read_text(encoding="utf-8", errors="replace"), ".xml")
+    script = _temp_for_msf(f"db_import {xml}\nhosts\nservices\nexit\n", ".rc")
+    try:
+        rc, text = _run_msfconsole(ctx, script, timeout=timeout)
+    finally:
+        script.unlink(missing_ok=True)
+        xml.unlink(missing_ok=True)
     (out_dir / "db_import.txt").write_text(text, encoding="utf-8", errors="replace")
     if rc != 0:
         ctx.log(f"metasploit db_import exited {rc} for {host}")
@@ -186,10 +185,14 @@ def _import_module_output(
         if len(line) < 4:
             continue
         severity = "medium" if MSF_VULN.search(line) else "info"
+        name = f"metasploit {module.split('/')[-1]}: {line[:160]}"
+        if module.endswith("/redis_server") and "Found redis" in line:
+            # The module only prints this when Redis answered without a password.
+            severity, name = "high", "Redis accepts connections without a password"
         writer.emit(
             Finding(
                 severity=severity,
-                name=f"metasploit {module.split('/')[-1]}: {line[:160]}",
+                name=name,
                 hostname=host,
                 url=f"{host}:{port}",
                 evidence=line,
@@ -239,6 +242,8 @@ def run_host_scanners(
             output.write_text(text, encoding="utf-8", errors="replace")
             _import_module_output(ctx, host, svc.port, module, output)
             ran.append({"port": svc.port, "module": module, "exit_code": rc})
+            if rc != 0:
+                ctx.log(f"metasploit {module} failed on {host}:{svc.port} (exit {rc}); see {output.name}")
         if len(ran) >= max_modules:
             break
 
@@ -248,4 +253,4 @@ def run_host_scanners(
         encoding="utf-8",
     )
     ctx.log(f"metasploit finished {len(ran)} module(s) on {host}")
-    return bool(ran)
+    return bool(ran) and all(row["exit_code"] == 0 for row in ran)

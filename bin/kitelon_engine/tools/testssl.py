@@ -1,8 +1,13 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
+
+# From 242 up testssl couldn't do its job (no connection, bad arguments, killed, ...).
+# Below that, a non-zero code only counts oddities met during a test that finished.
+_FIRST_FATAL_EXIT = 242
 
 
 def _log(msg: str) -> None:
@@ -87,13 +92,22 @@ def run_testssl(ctx: ScanContext, host: str, port: int, output_json: Path) -> bo
     ]
     ctx.log(f"running testssl on {host}:{port}")
     proc = run_cmd(args, timeout=3600)
-    if proc.returncode == 0 and output_json.is_file():
+    if 0 <= proc.returncode < _FIRST_FATAL_EXIT and _is_json(output_json):
         return True
     tail = _tail(proc.stderr) or _tail(proc.stdout)
     missing = "" if output_json.is_file() else ", no JSON written"
     msg = f"testssl failed on {host}:{port} (exit {proc.returncode}{missing})"
     ctx.log(f"{msg}: {tail}" if tail else msg)
     return False
+
+
+def _is_json(path: Path) -> bool:
+    """False too for a report cut short, which testssl leaves when it is stopped."""
+    try:
+        json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return True
 
 
 def _tail(text: str | None, lines: int = 5) -> str:

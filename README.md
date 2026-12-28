@@ -36,6 +36,13 @@ not a Sn1per fork or rebrand.
 > security testing. Scan only systems you own or are explicitly authorized to
 > assess. See [docs/LEGAL.md](docs/LEGAL.md) and [NOTICE.md](NOTICE.md).
 
+## Free and open source, for good
+
+- **Kitelon will never go closed source.** It is MIT licensed, and it stays open.
+- **There will never be a paid version.** No Pro or Enterprise edition, no license
+  keys, and no features held back for paying users. What's in this repository is
+  all of Kitelon.
+
 ## How it was built
 
 I'm a **DevOps engineer**. I built Kitelon with **heavy assistance from AI

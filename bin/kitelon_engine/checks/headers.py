@@ -1,4 +1,5 @@
 import http.client
+import ssl
 import urllib.error
 import urllib.request
 
@@ -14,12 +15,18 @@ _NETWORK_ERRORS = (
 )
 
 
+# Self-signed and expired certificates are testssl's to report; the headers still count.
+_ANY_CERTIFICATE = ssl.create_default_context()
+_ANY_CERTIFICATE.check_hostname = False
+_ANY_CERTIFICATE.verify_mode = ssl.CERT_NONE
+
+
 def _fetch_headers(url: str, timeout: int = 10) -> dict[str, str]:
     for method in ("HEAD", "GET"):
         req = urllib.request.Request(url, method=method)
         req.add_header("User-Agent", "Kitelon/1.0")
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout, context=_ANY_CERTIFICATE) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
                 if method == "GET":
                     resp.read(1)

@@ -221,6 +221,8 @@ def parse_domains(conn: Any, workspace_id: int, loot_dir: Path) -> None:
 
     targets = domains
     for fqdn in sorted(domains):
+        if "/" in fqdn:  # a scanned range (discover), not a host
+            continue
         insert_domain(conn, workspace_id, fqdn, 1 if fqdn in targets else 0)
         upsert_host(conn, workspace_id, fqdn, is_live=0)
 

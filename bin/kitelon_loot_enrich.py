@@ -76,6 +76,8 @@ def parse_httpx_artifacts(conn: Any, workspace_id: int, loot_dir: Path) -> None:
             title = title_match.group(1) if title_match else None
             scheme = "https" if port == 443 else "http"
             url = f"{scheme}://{hostname}" if port in (80, 443) else f"{scheme}://{hostname}:{port}"
+            if first.startswith(("http://", "https://")):
+                url = first.split()[0]
             screenshot = loot_dir / "artifacts" / "screenshots" / f"{hostname}-{port}.png"
             insert_web_endpoint(
                 conn,
