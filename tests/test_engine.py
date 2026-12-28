@@ -143,10 +143,6 @@ class FakeTools:
     def do_whois(self, _args):
         return "Domain Name: EXAMPLE.COM\n"
 
-    def do_zap_scan_py(self, args):
-        alerts = [{"alert": "XSS", "risk": "High", "url": "https://h/q"}, "skip"]
-        Path(args[-1]).write_text(json.dumps({"site": [{"alerts": alerts}]}), encoding="utf-8")
-
 
 @pytest.fixture
 def engine(install, monkeypatch, tmp_path):
@@ -167,8 +163,6 @@ def engine(install, monkeypatch, tmp_path):
 
     (install / "wordlists").mkdir()
     (install / "wordlists" / "web-brute-common.txt").write_text("admin\n", encoding="utf-8")
-    (install / "bin").mkdir()
-    (install / "bin" / "zap-scan.py").write_text("", encoding="utf-8")
     (install / "plugins").mkdir()
     fake = FakeTools()
     testssl = install / "plugins" / "testssl.sh"
@@ -214,8 +208,8 @@ MODES = {
     "recon": ({"subfinder", "dnsx", "dnsrecon", "gau", "nmap"}, "nuclei"),
     "osint": ({"whois", "theHarvester"}, "nmap"),
     "vuln": ({"httpx", "nuclei"}, "nmap"),
-    "web-deep": ({"zap-scan.py", "nuclei"}, "nmap"),
-    "full-audit": ({"whois", "subfinder", "nmap", "zap-scan.py", "testssl.sh"}, None),
+    "web-deep": ({"httpx", "nuclei"}, "nmap"),
+    "full-audit": ({"whois", "subfinder", "nmap", "testssl.sh"}, None),
 }
 
 
@@ -296,7 +290,7 @@ def test_missing_tools_are_reported_not_fatal(engine):
 
 
 def test_broken_tools_are_reported_as_failed(engine):
-    engine.fake.broken = {*TOOLS, "testssl.sh", "zap-scan.py"}
+    engine.fake.broken = {*TOOLS, "testssl.sh"}
     covered = _scan(engine, "full-audit", **ALL_ON)
     for source in ("nuclei", "testssl", "zap", "webtech"):
         assert covered["example.com", source, 443] == "failed"

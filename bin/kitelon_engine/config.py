@@ -166,6 +166,8 @@ def _config_from_merged(merged: dict[str, str], install_dir: Path) -> dict[str, 
         "censys_api_secret": merged.get("CENSYS_API_SECRET", ""),
         "github_api_key": merged.get("GITHUB_API_KEY", ""),
         "wp_api_key": merged.get("WP_API_KEY", ""),
+        "zap_address": merged.get("ZAP_ADDRESS", ""),
+        "zap_api_key": merged.get("ZAP_API_KEY", ""),
         "max_hosts": int(merged.get("MAX_HOSTS", "2000")),
         "raw": merged,
     }

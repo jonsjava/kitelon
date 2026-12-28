@@ -268,9 +268,9 @@ TOOLS: dict[str, dict[str, Any]] = {
     "zap": {
         "label": "OWASP ZAP", "finds": "Web application flaws such as cross-site scripting and injection. Used by web-deep and full-audit.",
         "misses": "Pages behind a login.",
-        "settings": [], "external": "needs ZAP and its Python client, which Kitelon doesn't install",
-        "read": "Look at the results in ZAP itself; Kitelon doesn't import them yet. If ZAP isn't set up, this step "
-                "fails and the rest of the scan carries on.",
+        "settings": ["ZAP_ADDRESS", "ZAP_API_KEY"], "keys": ("zap_address",), "external": "needs a running ZAP, which Kitelon doesn't install",
+        "read": "Check high and medium alerts by hand; ZAP reports what looks wrong, not proof. If ZAP isn't set up, "
+                "this step is reported as not run and the rest of the scan carries on.",
     },
     "subfinder": {
         "label": "Subfinder", "finds": "Subdomains, from public sources.",

@@ -29,5 +29,3 @@ pythonpath = ["bin"]
 
 [tool.coverage.run]
 source = ["bin"]
-# Third-party sample script (OWASP ZAP), run as its own process.
-omit = ["bin/zap-scan.py"]

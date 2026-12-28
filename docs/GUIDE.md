@@ -134,7 +134,7 @@ This can take many hours. Start with a narrower goal if you know what you're aft
 | `nikto` | Outdated server software, default files and risky settings. | Modern application flaws. It also reports many false positives. | Off by default because it's slow and noisy, and Nuclei covers most of it. |
 | `ffuf` | Pages and folders that aren't linked anywhere, by trying names from a wordlist. | Names that aren't in the wordlist. | Look for backups, admin pages and config files. A 403 means the server refused access. |
 | `dirsearch` | The same as ffuf. Used only when ffuf is off or missing. | Names that aren't in the wordlist. | Read it the same way as ffuf's results. |
-| `zap` | Web application flaws such as cross-site scripting and injection. Used by web-deep and full-audit. | Pages behind a login. | Look at the results in ZAP itself; Kitelon doesn't import them yet. If ZAP isn't set up, this step fails and the rest of the scan carries on. |
+| `zap` | Web application flaws such as cross-site scripting and injection. Used by web-deep and full-audit. | Pages behind a login. | Check high and medium alerts by hand; ZAP reports what looks wrong, not proof. If ZAP isn't set up, this step is reported as not run and the rest of the scan carries on. |
 | `subfinder` | Subdomains, from public sources. | Names that never appeared in public records. | Old test and staging names are often the weak spot. |
 | `dnsx` | Which discovered names still resolve. | Names nobody has found yet. | Only names that resolve go on to be scanned. |
 | `dnsrecon` | DNS records and, if enabled, open zone transfers. | Private or internal DNS zones. | A successful zone transfer exposes your whole DNS zone. Fix it. |

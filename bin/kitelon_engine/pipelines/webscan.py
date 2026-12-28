@@ -1,5 +1,3 @@
-import subprocess
-
 from kitelon_engine.artifacts import Manifest
 from kitelon_engine.context import ScanContext
 from kitelon_engine.pipelines import simple
@@ -14,7 +12,6 @@ def run(ctx: ScanContext) -> int:
 
     simple.web(ctx)
 
-    zap_script = ctx.install_dir / "bin" / "zap-scan.py"
     for port in (80, 443):
         scheme = "https" if port == 443 else "http"
         url = f"{scheme}://{ctx.target}"
@@ -23,24 +20,11 @@ def run(ctx: ScanContext) -> int:
         if manifest.should_skip(step, out):
             record_coverage(ctx, host=ctx.target, source="zap", port=port, step=step, status=COVERED_SKIPPED)
             continue
-        if zap_script.is_file():
-            proc = subprocess.run(
-                ["python3", str(zap_script), url, str(out)],
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=7200,
-            )
+        ok = zap.run_zap(ctx, url, out)
+        if ok:
             zap.import_zap_json(ctx, out, default_host=ctx.target)
-            record_coverage(
-                ctx,
-                host=ctx.target,
-                source="zap",
-                port=port,
-                step=step,
-                status=status_from_result(proc.returncode == 0, out),
-            )
             manifest.step_done(step, str(out.relative_to(ctx.loot_root)))
+        record_coverage(ctx, host=ctx.target, source="zap", port=port, step=step, status=status_from_result(ok, out))
 
     manifest.data["status"] = "completed"
     manifest.save()
