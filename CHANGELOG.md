@@ -12,6 +12,8 @@ All notable changes to Kitelon are documented here.
 
 ### Fixed
 - ZAP results are imported. `web-deep` and `full-audit` ran a sample script that never saved its results, so ZAP findings never appeared. Kitelon now drives ZAP itself: set `ZAP_ADDRESS` (and `ZAP_API_KEY`) to turn it on. **If you already run ZAP for Kitelon, you need to set `ZAP_ADDRESS`.** ZAP stays on the scanned site, and the `zapv2` package is no longer needed.
+- testssl runs that finished were often recorded as failed, because testssl uses small exit codes for minor oddities.
+- webtech recognised nothing, or crashed, for up to 30 days after its database download failed. It now falls back to its bundled database.
 
 ## [0.8.2] - 2026-12-28
 
