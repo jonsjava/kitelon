@@ -31,3 +31,22 @@ jobs:
           add-step-summary: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # TEMPORARY: find out why every malicious-package lookup comes back empty.
+      - name: Diagnose malicious package lookup
+        if: always()
+        env:
+          VET_COMMUNITY_MODE: "true"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/safedep/vet/releases/download/v1.19.0/vet_Linux_x86_64.tar.gz
+          echo "4e39ea7fb7c11e1edcdcf41a3c71766f62fb7f4533930b850afbd1bb441bb221  vet_Linux_x86_64.tar.gz" | sha256sum -c
+          tar xzf vet_Linux_x86_64.tar.gz vet
+          try() { echo "##### $*"; ./vet --no-banner --debug -l log.txt scan "$@" 2>&1 | grep -iE "malware|manifest|error|malicious"; echo "exit ${PIPESTATUS[0]}"; grep -iE "malware|enrich|resolv" log.txt | cut -c1-400 | sort -u | head -40; rm -f log.txt; }
+          try -D "$GITHUB_WORKSPACE"
+          try --purl pkg:/pypi/fastapi@0.115.0
+          try --purl pkg:/pypi/requests@2.32.3
+          try --purl pkg:/npm/express@4.21.2
+          try --purl pkg:/npm/llm-oracle@1.0.2 --fail-fast
+          try --purl pkg:/npm/express-cookie-parser@1.4.12 --fail-fast
