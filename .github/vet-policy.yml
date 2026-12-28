@@ -1,4 +1,6 @@
-# What fails the vet check. Copied from safedep/vet-action v1.1.12's default policy.
+# What fails the vet check. Copied from safedep/vet-action v1.1.12's default policy, with two
+# changes: no "unmaintained" rule (it flags stable packages such as httpx and h11),
+# and an exception for one reviewed vulnerability.
 name: General Purpose OSS Best Practices
 description: |
   This filter suite contains rules for implementing general purpose OSS
@@ -7,11 +9,13 @@ tags:
   - general
   - safedep-managed
 filters:
+  # The exception is CVE-2025-26240 in pdfkit, which has no fixed release: <meta> tags in
+  # the HTML can set wkhtmltopdf options. bin/report.py turns that feature off.
   - name: critical-or-high-vulns
     check_type: CheckTypeVulnerability
     summary: Critical or high risk vulnerabilities were found
     value: |
-      vulns.critical.exists(p, true) || vulns.high.exists(p, true)
+      vulns.critical.exists(p, true) || vulns.high.exists(p, !(p.id in ["GHSA-9g3x-6x24-vf9f", "PYSEC-2026-2860"]))
   - name: low-popularity
     check_type: CheckTypePopularity
     summary: Component popularity is low by Github stars count
@@ -26,11 +30,6 @@ filters:
       licenses.exists(p, p == "GPL-3.0") ||
       licenses.exists(p, p == "GPL-3.0-only") ||
       licenses.exists(p, p == "BSD-3-Clause OR GPL-2.0")
-  - name: ossf-unmaintained
-    check_type: CheckTypeMaintenance
-    summary: Component appears to be unmaintained
-    value: |
-      scorecard.scores["Maintained"] == 0
   - name: osv-malware
     check_type: CheckTypeMalware
     summary: Malicious (malware) component detected
