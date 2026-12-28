@@ -4,6 +4,9 @@ All notable changes to Kitelon are documented here.
 
 ## [Unreleased]
 
+### Added
+- The README now promises that Kitelon will never go closed source and never have a paid version.
+
 ### Security
 - `OUT_OF_SCOPE` now applies to every scan. Before, scans from the queue, web UI, API, schedules and `kitelon-cli` only honoured it for `discover`, and hosts found by recon were never checked. A scan whose target is out of scope fails with a message and sends nothing. `batch-*` skips the matching targets, and recon drops matching hosts before any later tool sees them. A job's own options can't switch it off.
 - `OUT_OF_SCOPE` ignores upper and lower case.
