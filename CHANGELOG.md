@@ -7,6 +7,7 @@ All notable changes to Kitelon are documented here.
 ### Security
 - `OUT_OF_SCOPE` now applies to every scan. Before, scans from the queue, web UI, API, schedules and `kitelon-cli` only honoured it for `discover`, and hosts found by recon were never checked. A scan whose target is out of scope fails with a message and sends nothing. `batch-*` skips the matching targets, and recon drops matching hosts before any later tool sees them. A job's own options can't switch it off.
 - `OUT_OF_SCOPE` ignores upper and lower case.
+- `OUT_OF_SCOPE` entries in the install directory's `kitelon.conf` and in `/root/.kitelon.conf` are combined. Before, an empty `OUT_OF_SCOPE=()` in the second silently cancelled the first.
 - The `kitelon` script no longer uses a shared file in `/tmp` for the scope check, where two scans started together could affect each other.
 
 ### Fixed

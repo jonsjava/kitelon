@@ -357,7 +357,9 @@ def test_out_of_scope_setting(tmp_path):
     first, second = tmp_path / "a.conf", tmp_path / "b.conf"
     first.write_text('OUT_OF_SCOPE=("one")\n')
     second.write_text('X=1\nOUT_OF_SCOPE=(\n  "10.0.0.5" # printer\n  \'db.*\'\n)\n')
-    assert _out_of_scope((first, tmp_path / "missing", second)) == ["10.0.0.5", "db.*"]
+    assert _out_of_scope((first, tmp_path / "missing", second)) == ["one", "10.0.0.5", "db.*"]
+    second.write_text("OUT_OF_SCOPE=()\n")  # an empty default doesn't cancel the other file
+    assert _out_of_scope((first, second)) == ["one"]
     assert matches_scope_pattern("db1.example.com", ["db.*"])
     assert matches_scope_pattern("a[b", ["[b"])
     assert not matches_scope_pattern("example.com", [])
