@@ -57,7 +57,7 @@ jobs:
             --filter-suite "$GITHUB_WORKSPACE/.github/vet-policy.yml" \
             --report-markdown-summary summary.md | tee vet.out || rc=$?
           if [ -f summary.md ]; then cat summary.md >> "$GITHUB_STEP_SUMMARY"; fi
-          echo "Not in the malicious package database (GitHub Actions never are):"
+          echo "No record in the malicious package database, good or bad:"
           sed -n 's/.*No malware analysis result found for package ECOSYSTEM_\([^"]*\)".*/  \1/p' vet.log | sort -u
           [ "$rc" = 0 ] || exit "$rc"
           # vet passes even when every lookup fails, so check that some worked.
@@ -65,13 +65,8 @@ jobs:
             echo "::error::vet checked no packages against the malicious package database"
             exit 1
           fi
-
-      - name: TEMPORARY lookup errors
-        if: always()
-        env:
-          VET_COMMUNITY_MODE: "true"
-        run: |
-          cd "$RUNNER_TEMP"
-          grep -E "level=error" vet.log | sed 's/time="[^"]*"//' | sort | uniq -c | sort -rn | head -20
-          for c in 5 1; do rm -f d.log; ./vet --no-banner --log d.log scan -s -L scan/requirements.txt -C $c | grep "scanned for malware"; grep level=error d.log | sed 's/time="[^"]*"//' | sort | uniq -c; done
-          for p in pytest@9.2.0 pytest@8.3.4 fastapi@0.169.1 pluggy@1.7.0 h11@0.16.0 annotated-types@0.9.0 click@8.5.1; do echo "$p $(./vet --no-banner scan -s --purl pkg:/pypi/$p | grep 'scanned for malware')"; done
+          # A lookup that breaks is only logged. "NotFound" just means no record.
+          if grep -E 'Enricher malysis.* failed|Quota limit exceeded' vet.log | grep -v 'code = NotFound'; then
+            echo "::error::some malicious package lookups failed"
+            exit 1
+          fi

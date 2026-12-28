@@ -4,8 +4,11 @@ All notable changes to Kitelon are documented here.
 
 ## [Unreleased]
 
+### Security
+- PDF export no longer lets `<meta>` tags in a report's HTML set wkhtmltopdf options (CVE-2025-26240 in `pdfkit`, which has no fixed release).
+
 ### CI
-- The `vet` check never looked any package up in the known malicious packages database, because the lookup needs exact versions and ours are mostly unpinned. It now resolves exact versions first, and fails if no package could be checked. This replaces SafeDep's GitHub Action with our own step. Packages that only `install.sh` installs still aren't checked.
+- The `vet` check never looked any package up in the known malicious packages database, because the lookup needs exact versions and ours are mostly unpinned. It now resolves exact versions first, and fails if the lookups break. SafeDep has no record of many recent versions; the log lists those. This replaces SafeDep's GitHub Action with our own step. Packages that only `install.sh` installs still aren't checked.
 
 ## [0.8.1] - 2026-12-28
 
