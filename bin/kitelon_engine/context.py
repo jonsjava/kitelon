@@ -21,6 +21,10 @@ def _is_network(target: str) -> bool:
     return "/" in target
 
 
+class OutOfScopeError(ValueError):
+    """The scan's target matches OUT_OF_SCOPE."""
+
+
 @dataclass
 class ScanContext:
     install_dir: Path
@@ -90,6 +94,15 @@ class ScanContext:
     @property
     def threads(self) -> int:
         return int(self.options.get("threads", 10))
+
+    def in_scope(self, host: str) -> bool:
+        """False (and logged) if ``host`` matches OUT_OF_SCOPE and must be left alone."""
+        from kitelon_engine.config import matches_scope_pattern
+
+        if matches_scope_pattern(host, list(self.options.get("out_of_scope") or [])):
+            self.log(f"OUT_OF_SCOPE: skipping {host}")
+            return False
+        return True
 
     def ensure_dirs(self) -> None:
         for sub in (

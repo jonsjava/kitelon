@@ -3,8 +3,8 @@
 import signal
 import threading
 
-from kitelon_engine.config import load_config, load_preset
-from kitelon_engine.context import ScanContext, default_install_dir
+from kitelon_engine.config import load_config, load_preset, matches_scope_pattern
+from kitelon_engine.context import OutOfScopeError, ScanContext, default_install_dir
 from kitelon_engine.pipelines.registry import get_pipeline
 from kitelon_engine.runs import finish_run, resolve_scan_id, start_run
 
@@ -27,6 +27,11 @@ def run_scan(
     if preset:
         config = {**config, **load_preset(install, str(preset))}
     merged_options = {**config, **opts}
+    # A job's options can add to OUT_OF_SCOPE but never replace it.
+    merged_options["out_of_scope"] = [
+        *(config.get("out_of_scope") or []),
+        *(opts.get("out_of_scope") or []),
+    ]
 
     ctx = ScanContext(
         install_dir=install,
@@ -36,6 +41,12 @@ def run_scan(
         options=merged_options,
         job_id=job_id,
     )
+    # Ranges are filtered per address by discover, and target files per line by batch.
+    filtered_later = "/" in ctx.target or (ctx.mode.startswith("batch-") and opts.get("target_file"))
+    if not filtered_later and matches_scope_pattern(
+        ctx.target, merged_options["out_of_scope"]
+    ):
+        raise OutOfScopeError(f"{ctx.target} is out of scope (OUT_OF_SCOPE); nothing was scanned")
     ctx.scan_id = resolve_scan_id(ctx)
     ctx.ensure_dirs()
     if ctx.findings_path.is_file() and not ctx.resume:

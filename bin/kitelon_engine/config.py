@@ -184,13 +184,13 @@ def _out_of_scope(paths: tuple[Path, ...]) -> list[str]:
 
 
 def matches_scope_pattern(host: str, patterns: list[str]) -> bool:
-    """Same rule as the kitelon script: an unanchored regular expression."""
+    """Same rule as the kitelon script: an unanchored regular expression, ignoring case."""
     for pattern in patterns:
         try:
-            if re.search(pattern, host):
+            if re.search(pattern, host, re.IGNORECASE):
                 return True
         except re.error:
-            if pattern in host:
+            if pattern.lower() in host.lower():
                 return True
     return False
 
