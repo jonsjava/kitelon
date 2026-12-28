@@ -2,7 +2,7 @@
 
 All notable changes to Kitelon are documented here.
 
-## [Unreleased]
+## [0.8.1] - 2026-12-28
 
 ### Fixed
 - SSL/TLS findings were added again every time reports were generated, so counts kept growing. Each report run now replaces them. To clear existing duplicates, re-import the workspace (`kitelon -w WORKSPACE --reimport`).
