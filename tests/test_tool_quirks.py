@@ -7,7 +7,7 @@ import sys
 
 import pytest
 from kitelon_engine.context import ScanContext
-from kitelon_engine.tools import base, testssl, webtech
+from kitelon_engine.tools import base, gowitness, metasploit, nuclei, testssl, webtech
 
 
 @pytest.mark.parametrize(
@@ -54,3 +54,52 @@ def test_webtech_uses_its_bundled_database_when_the_download_fails(tmp_path, mon
     assert (data / "apps.json").stat().st_size > 1000
     assert webtech.run_webtech(ctx, "http://h", tmp_path / "w.json")
     assert len(runs) == 3  # the second scan needs no repair
+
+
+@pytest.mark.parametrize(
+    ("stderr", "ok"),
+    [("[INF] Scan completed", True), ("[INF] Skipped h:443 from target list as found unresponsive 30 times", False)],
+)
+def test_nuclei_giving_up_is_not_a_clean_result(tmp_path, monkeypatch, stderr, ok):
+    monkeypatch.setattr(nuclei, "tool_path", lambda *_a: "nuclei")
+    monkeypatch.setattr(nuclei, "run_cmd", lambda args, **_kw: subprocess.CompletedProcess(args, 0, "", stderr))
+    assert nuclei.run_nuclei(ScanContext(tmp_path, "h", "web", "demo"), "https://h", tmp_path / "n.txt") is ok
+
+
+def test_metasploit_files_belong_to_the_user_it_runs_as(monkeypatch):
+    owners = {}
+    monkeypatch.setattr(metasploit, "_msf_run_as_user", lambda: "kitelon")
+    monkeypatch.setattr(metasploit.shutil, "chown", lambda path, user: owners.update({str(path): user}))
+    script = metasploit._write_resource_script("h", 6379, "auxiliary/scanner/redis/redis_server")
+    try:
+        assert owners == {str(script): "kitelon"}
+        assert script.stat().st_mode & 0o077 == 0
+    finally:
+        script.unlink()
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_metasploit_open_redis_and_crashes(tmp_path, monkeypatch, code):
+    xml = tmp_path / "h.xml"
+    xml.write_text(
+        '<nmaprun><host><ports><port protocol="tcp" portid="6379"><state state="open"/>'
+        '<service name="redis"/></port></ports></host></nmaprun>',
+        encoding="utf-8",
+    )
+    text = "" if code else "[+] 192.0.2.1:6379     - Found redis with INFO command\nServer\n"
+    monkeypatch.setattr(metasploit, "which", lambda name: name)
+    monkeypatch.setattr(metasploit, "run_cmd", lambda args, **_kw: subprocess.CompletedProcess(args, code, text, ""))
+    ctx = ScanContext(tmp_path, "h", "normal", "demo")
+    assert metasploit.run_host_scanners(ctx, "h", xml, tmp_path / "msf") is (code == 0)
+    findings = tmp_path / "loot/workspace/demo/findings.jsonl"
+    found = findings.read_text(encoding="utf-8") if findings.is_file() else ""
+    assert ("without a password" in found and '"high"' in found) is (code == 0)
+
+
+def test_screenshot_failure_says_why(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gowitness, "which", lambda name: name)
+    error = 'exec: "google-chrome": executable file not found in $PATH'
+    monkeypatch.setattr(gowitness, "run_cmd", lambda args, **_kw: subprocess.CompletedProcess(args, 1, error, ""))
+    assert not gowitness.capture_screenshot(ScanContext(tmp_path, "h", "web", "demo"), "http://h", tmp_path / "s/h.png")
+    out = capsys.readouterr()
+    assert "no Chrome or Chromium" in out.out + out.err

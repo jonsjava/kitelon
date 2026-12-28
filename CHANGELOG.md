@@ -15,6 +15,12 @@ All notable changes to Kitelon are documented here.
 
 ### Fixed
 - ZAP results are imported. `web-deep` and `full-audit` ran a sample script that never saved its results, so ZAP findings never appeared. Kitelon now drives ZAP itself: set `ZAP_ADDRESS` (and `ZAP_API_KEY`) to turn it on. **If you already run ZAP for Kitelon, you need to set `ZAP_ADDRESS`.** ZAP stays on the scanned site, and the `zapv2` package is no longer needed.
+- Metasploit checks work in the Docker image. They all crashed there, because msfconsole runs as its own user and couldn't read the scripts Kitelon wrote. A crashed check is now recorded as failed; before, it counted as covered.
+- An open Redis found by Metasploit is reported as a high-severity finding.
+- When nuclei gives up on a server that keeps failing to answer, the log says so and the step counts as failed. Before, it looked like a clean result.
+- Security headers are checked on HTTPS sites with a self-signed or expired certificate.
+- The log says why a screenshot failed. gowitness needs Chrome or Chromium, which the Docker image doesn't include.
+- Reports list paths found by ffuf, use `https://` for TLS sites on unusual ports, name TLS findings that were only a value (such as "T"), and no longer count a scanned range as a host.
 - testssl runs that finished were often recorded as failed, because testssl uses small exit codes for minor oddities.
 - webtech recognised nothing, or crashed, for up to 30 days after its database download failed. It now falls back to its bundled database.
 

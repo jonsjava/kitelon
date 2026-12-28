@@ -472,7 +472,7 @@ def test_header_findings(engine, monkeypatch):
 def test_fetch_headers_retries_with_get(monkeypatch):
     tried = []
 
-    def urlopen(request, timeout):
+    def urlopen(request, timeout, **_kwargs):
         tried.append(request.method)
         if request.method == "HEAD":
             raise urllib.error.HTTPError(request.full_url, 405, "no HEAD", Message(), None)
@@ -482,7 +482,7 @@ def test_fetch_headers_retries_with_get(monkeypatch):
     assert headers._fetch_headers("http://h") == {"server": "nginx"}
     assert tried == ["HEAD", "GET"]
 
-    def down(request, timeout):
+    def down(request, timeout, **_kwargs):
         raise urllib.error.URLError("down")
 
     monkeypatch.setattr(headers.urllib.request, "urlopen", down)

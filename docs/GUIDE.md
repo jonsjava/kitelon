@@ -124,7 +124,7 @@ This can take many hours. Start with a narrower goal if you know what you're aft
 | `ssh-audit` | Weak SSH algorithms and outdated SSH servers. Runs if port 22 is open. | Weak passwords, and SSH on other ports. | Most fixes are a few lines in sshd_config. |
 | `httpx` | Which web addresses answer, with page title, status and technology. | Sites that only answer to a specific hostname. | Later web checks rely on it. Leave it on. |
 | `webtech` | The site's software, such as WordPress, PHP or jQuery, often with versions. | Software that hides its fingerprints. | Also decides which file extensions ffuf tries. |
-| `gowitness` | A screenshot of each live page. | Pages behind a login. | A quick way to spot admin panels and default pages. |
+| `gowitness` | A screenshot of each live page. | Pages behind a login. Needs Chrome or Chromium, which the Docker image doesn't include. | A quick way to spot admin panels and default pages. |
 | `wafw00f` | Whether a web application firewall sits in front of the site. | Firewalls it has no signature for. | If there's a firewall, a clean scan may only mean the firewall blocked it. |
 | `headers` | Missing security headers, unsafe cookies and overly open CORS. | Problems in the pages themselves. It looks at one page per port. | Usually low severity and quick to fix in the web server's settings. |
 | `nuclei` | Known vulnerabilities, exposed files and bad settings, using thousands of templates. | Flaws unique to your application, and anything behind a login. | Start with critical and high. Many info results are just observations. |
