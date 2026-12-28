@@ -28,6 +28,20 @@ def test_parse_webtech_json():
     assert "PHP" in names
 
 
+def test_parse_webtech_cli_output(tmp_path: Path):
+    # What `webtech -u URL --json` 1.3.4 prints.
+    path = tmp_path / "webtech-80.json"
+    path.write_text(
+        '{"http://example.com": {"tech": [{"name": "WordPress", "version": "6.4"},'
+        ' {"name": "jQuery", "version": null}], "headers": []}}',
+        encoding="utf-8",
+    )
+    assert parse_webtech_json(path) == [
+        {"name": "WordPress", "versions": ["6.4"]},
+        {"name": "jQuery", "versions": []},
+    ]
+
+
 def test_finding_optional_fields(tmp_path: Path):
     path = tmp_path / "findings.jsonl"
     FindingWriter(path).emit(

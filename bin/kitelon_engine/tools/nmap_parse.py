@@ -4,7 +4,7 @@ from collections import namedtuple
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
-from kitelon_engine.findings import Finding, FindingWriter
+from kitelon_engine.findings import Finding
 
 CVE_IN_TEXT = re.compile(r"(CVE-\d{4}-\d{4,})", re.IGNORECASE)
 CVSS_AFTER_CVE = re.compile(r"(CVE-\d{4}-\d{4,})\s+([\d.]+)", re.IGNORECASE)
@@ -204,7 +204,7 @@ def import_nmap_enrichment(
 
     findings = parse_vulners_findings(xml_path, hostname)
     if findings:
-        writer = FindingWriter(ctx.findings_path)
+        writer = ctx.finding_writer()
         writer.emit_many(findings)
         ctx.log(f"recorded {len(findings)} vulners CVE finding(s) for {hostname}")
     return os_guess, len(findings)

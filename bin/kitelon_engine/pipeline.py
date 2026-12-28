@@ -1,9 +1,12 @@
 """Dispatch a scan mode to its pipeline and return an exit code."""
 
+import signal
+import threading
 
 from kitelon_engine.config import load_config, load_preset
 from kitelon_engine.context import ScanContext, default_install_dir
 from kitelon_engine.pipelines.registry import get_pipeline
+from kitelon_engine.runs import finish_run, resolve_scan_id, start_run
 
 
 def run_scan(
@@ -33,9 +36,49 @@ def run_scan(
         options=merged_options,
         job_id=job_id,
     )
+    ctx.scan_id = resolve_scan_id(ctx)
     ctx.ensure_dirs()
     if ctx.findings_path.is_file() and not ctx.resume:
         ctx.findings_path.write_text("", encoding="utf-8")
 
     pipeline = get_pipeline(ctx.mode)
-    return pipeline(ctx)
+    start_run(ctx)
+    status = "failed"
+    previous_term = _install_term_handler()
+    try:
+        code = pipeline(ctx)
+        status = "completed" if code == 0 else "failed"
+        return code
+    except (KeyboardInterrupt, _Terminated):
+        status = "interrupted"
+        raise
+    finally:
+        finish_run(ctx, status)
+        _restore_term_handler(previous_term)
+
+
+class _Terminated(SystemExit):
+    """SIGTERM during a scan (worker shutdown, upgrade drain, kitelon --stop)."""
+
+
+def _raise_terminated(signum, _frame):
+    raise _Terminated(128 + signum)
+
+
+def _install_term_handler():
+    """Turn SIGTERM into an exception so the run is recorded as interrupted.
+
+    Only when SIGTERM still has its default action in the main thread; anything
+    that installed its own handler keeps it.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        return None
+    if signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL:
+        return None
+    signal.signal(signal.SIGTERM, _raise_terminated)
+    return signal.SIG_DFL
+
+
+def _restore_term_handler(previous) -> None:
+    if previous is not None:
+        signal.signal(signal.SIGTERM, previous)

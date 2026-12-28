@@ -166,6 +166,40 @@ def parse_katana_urls(conn: Any, workspace_id: int, loot_dir: Path) -> None:
                 insert_discovered_url(conn, workspace_id, hostname, str(url), "katana")
 
 
+def parse_scan_runs(conn: Any, workspace_id: int, loot_dir: Path) -> int:
+    """Import every per-run record under runs/<scan_id>/ into scan_runs.
+
+    Falls back to the workspace manifest.json for loot written before per-run
+    records existed. Returns the number of scan_runs rows written.
+    """
+    from kitelon_engine.findings import parse_findings_jsonl
+    from kitelon_engine.runs import RUN_FINDINGS, iter_runs, load_coverage
+
+    runs = iter_runs(loot_dir)
+    if not runs:
+        parse_manifest_scan_run(conn, workspace_id, loot_dir)
+        return 1 if (loot_dir / "manifest.json").is_file() else 0
+
+    for run_path, record in runs:
+        job_id = record.get("job_id")
+        insert_scan_run(
+            conn,
+            workspace_id,
+            scan_id=str(record.get("scan_id") or run_path.name),
+            mode=record.get("mode"),
+            target=record.get("target"),
+            options_json=record.get("options") or {},
+            steps_json=[],
+            started_at=record.get("started_at"),
+            finished_at=record.get("finished_at"),
+            status=record.get("status"),
+            job_id=int(job_id) if isinstance(job_id, int) else None,
+            coverage_json=load_coverage(run_path),
+            findings_count=len(parse_findings_jsonl(run_path / RUN_FINDINGS)),
+        )
+    return len(runs)
+
+
 def parse_manifest_scan_run(conn: Any, workspace_id: int, loot_dir: Path) -> None:
     manifest = loot_dir / "manifest.json"
     if not manifest.is_file():

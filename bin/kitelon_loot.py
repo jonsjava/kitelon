@@ -434,7 +434,7 @@ def import_loot(loot_dir: Path, workspace: str) -> None:
             parse_dir_brute,
             parse_httpx_artifacts,
             parse_katana_urls,
-            parse_manifest_scan_run,
+            parse_scan_runs,
             parse_services_from_nmap,
             parse_webtech,
         )
@@ -444,7 +444,7 @@ def import_loot(loot_dir: Path, workspace: str) -> None:
         parse_webtech(conn, workspace_id, loot_dir)
         parse_dir_brute(conn, workspace_id, loot_dir)
         parse_katana_urls(conn, workspace_id, loot_dir)
-        parse_manifest_scan_run(conn, workspace_id, loot_dir)
+        parse_scan_runs(conn, workspace_id, loot_dir)
         from kitelon_testssl import import_testssl_findings
 
         import_testssl_findings(conn, workspace_id, loot_dir)

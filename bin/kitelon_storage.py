@@ -20,6 +20,7 @@ ARCHIVE_GLOBS = (
     "manifest.json",
     "findings.jsonl",
     "scan.log",
+    "runs/*/*",
     "artifacts/nmap/*.xml",
     "artifacts/ports/*.json",
     "artifacts/web/*",

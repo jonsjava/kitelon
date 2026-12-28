@@ -192,6 +192,14 @@ def parse_whatweb(text: str) -> list[str]:
 
 def parse_webtech(text: str) -> list[str]:
     items: list[str] = []
+    if text.lstrip().startswith("{"):
+        from kitelon_engine.tools.webtech import parse_webtech_text
+
+        for tech in parse_webtech_text(text):
+            label = " ".join([tech["name"], *tech["versions"][:1]])
+            if label not in items:
+                items.append(label)
+        return items[:12]
     for line in text.splitlines():
         line = line.strip().lstrip("-").strip()
         if line and line not in items:

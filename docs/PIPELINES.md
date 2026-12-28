@@ -7,8 +7,14 @@ The scan engine lives in `bin/kitelon_engine/` and runs through `bin/kitelon_sca
 ```
 loot/workspace/<alias>/
   manifest.json       # scan metadata + completed steps (resume)
-  findings.jsonl      # canonical vulnerability records
+  findings.jsonl      # findings from the latest scan (kept for existing readers)
   scan.log
+  runs/
+    latest.json         # pointer to the latest run (used by --resume)
+    <scan_id>/
+      run.json          # target, mode, job id, start/finish, status
+      findings.jsonl    # findings emitted by this run only
+      coverage.jsonl    # which host/port/tool this run covered, and how it went
   artifacts/
     nmap/<host>.xml
     ports/<host>.json
@@ -70,6 +76,43 @@ Findings are written to `findings.jsonl` as JSON lines:
 ```
 
 `kitelon_loot.py` imports these into PostgreSQL on post-scan `loot_process` jobs.
+
+Tool wrappers get their writer from `ctx.finding_writer()`. It appends each finding to
+the workspace `findings.jsonl` and to the current run's `runs/<scan_id>/findings.jsonl`,
+stamped with `scan_id`.
+
+## Scan runs and coverage
+
+Every scan gets a run record under `runs/<scan_id>/` (see the loot layout above).
+`run.json` holds the target, mode, queue job id, start and finish times, and a status:
+`running`, `completed`, `failed`, or `interrupted` (SIGTERM / Ctrl-C).
+
+`--resume` continues a run instead of starting a new one: a queue job resumes the
+latest run with its own job id, and a manual `-rr` resumes the workspace's latest run
+if it has the same target and mode. `batch-*` and `discover` sub-scans share their
+parent's run.
+
+`coverage.jsonl` has one line per tool step:
+`{"host", "port", "source", "status", "step", "at"}`. `source` is the same value the
+tool puts on its findings (`nuclei`, `nikto`, `header_check`, `nmap-vulners`, ...).
+`status` is:
+
+| Status | Meaning |
+|--------|---------|
+| `ok` | The tool ran to completion |
+| `failed` | The tool is missing or exited with an error |
+| `skipped` | Skipped on resume because its output already existed |
+| `unknown` | Ran, but its result can't tell success from "not run" |
+
+Only `ok` coverage means the run looked: a finding that an `ok` step didn't reproduce
+can be treated as fixed, but a missing or failed tool never fixes anything. When you
+add a step, pass `host=`, `source=` and `port=` to `_run_step` (or call
+`runs.record_coverage` yourself), and return `True`/`False` from the wrapper so the
+status is accurate.
+
+The importer writes one `scan_runs` row per run, with its status, job id,
+coverage and findings count (migration `007_scan_run_records`). Loot from before per-run
+records falls back to `manifest.json`.
 
 ## Passive checks
 

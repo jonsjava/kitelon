@@ -3,6 +3,7 @@
 from kitelon_engine.artifacts import Manifest
 from kitelon_engine.context import ScanContext
 from kitelon_engine.pipelines.steps import port_discovery, recon_pass, web_stack
+from kitelon_engine.runs import record_coverage, status_from_result
 from kitelon_engine.tools import httpx, nmap, nuclei
 from kitelon_engine.web_targets import discover_web_targets
 
@@ -108,7 +109,11 @@ def port(ctx: ScanContext) -> int:
     xml_out = manifest.artifact_path("nmap", f"{ctx.target}.xml")
     step = f"port-{ctx.target}-{scan_port}"
     if not manifest.should_skip(step, xml_out):
-        nmap.port_scan(ctx, ctx.target, xml_out, ports=str(scan_port))
+        ok = nmap.port_scan(ctx, ctx.target, xml_out, ports=str(scan_port))
+        record_coverage(
+            ctx, host=ctx.target, source="nmap", port=scan_port, step=step,
+            status=status_from_result(ok, xml_out),
+        )
         manifest.step_done(step, str(xml_out.relative_to(ctx.loot_root)))
     return _complete(manifest)
 
@@ -127,7 +132,10 @@ def vuln(ctx: ScanContext) -> int:
     for scheme, port in (("https", 443), ("http", 80)):
         url = f"{scheme}://{ctx.target}"
         httpx.probe_url(ctx, url, manifest.artifact_path("web", ctx.target, f"httpx-{port}.txt"))
-        nuclei.run_nuclei(
-            ctx, url, manifest.artifact_path("tools", "nuclei", f"{ctx.target}-{port}.txt")
+        nuclei_out = manifest.artifact_path("tools", "nuclei", f"{ctx.target}-{port}.txt")
+        ok = nuclei.run_nuclei(ctx, url, nuclei_out)
+        record_coverage(
+            ctx, host=ctx.target, source="nuclei", port=port, step=f"vuln-nuclei-{ctx.target}-{port}",
+            status=status_from_result(ok, nuclei_out),
         )
     return _complete(manifest)
