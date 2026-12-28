@@ -2,6 +2,11 @@
 
 All notable changes to Kitelon are documented here.
 
+## [Unreleased]
+
+### CI
+- The `vet` check never looked any package up in the known malicious packages database, because the lookup needs exact versions and ours are mostly unpinned. It now resolves exact versions first, and fails if no package could be checked. This replaces SafeDep's GitHub Action with our own step. Packages that only `install.sh` installs still aren't checked.
+
 ## [0.8.1] - 2026-12-28
 
 ### Fixed

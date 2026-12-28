@@ -26,7 +26,7 @@ Shared fixtures are in `tests/conftest.py`: `db` (empty database and install dir
 GitHub Actions workflows on every push and pull request to `main`:
 
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — **test** (ruff, then pytest with PostgreSQL on Python 3.12 and 3.13; fails below 85% coverage)
-- [`.github/workflows/vet.yml`](../.github/workflows/vet.yml) — **vet** ([SafeDep vet](https://github.com/safedep/vet/releases) dependency scan; PRs scan changed manifests)
+- [`.github/workflows/vet.yml`](../.github/workflows/vet.yml) — **vet** ([SafeDep vet](https://github.com/safedep/vet/releases) dependency scan). It resolves `requirements-dev.txt` to exact versions, dependencies included, and fails on a package in SafeDep's known malicious packages database (no API key needed) or a match in [`.github/vet-policy.yml`](../.github/vet-policy.yml). GitHub Actions aren't in that database, and packages that only `install.sh` installs aren't checked
 - [`.github/workflows/malware-scan.yml`](../.github/workflows/malware-scan.yml) — **clamav** ([ClamAV](https://www.clamav.net/) file scan on the Ubuntu runner; definitions cached between runs)
 - [`.github/workflows/docker-publish.yml`](../.github/workflows/docker-publish.yml) — **publish** (on `v*` tags: reusable `test`/`vet`/`clamav` jobs, then Docker build, Trivy, push to Docker Hub)
 - [`.github/workflows/docker-weekly.yml`](../.github/workflows/docker-weekly.yml) — **publish** (Sundays 06:00 UTC: run checks, `apt full-upgrade` in the image, rebuild, Trivy scan, push `latest` and `weekly-YYYY-MM-DD`)
