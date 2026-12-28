@@ -207,7 +207,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     },
     "gowitness": {
         "label": "gowitness", "finds": "A screenshot of each live page.",
-        "misses": "Pages behind a login. Needs Chrome or Chromium, which the Docker image doesn't include.",
+        "misses": "Pages behind a login. Needs Chrome or Chromium; the Docker image has it.",
         "option": "enable_gowitness", "settings": ["ENABLE_GOWITNESS"],
         "read": "A quick way to spot admin panels and default pages.",
     },

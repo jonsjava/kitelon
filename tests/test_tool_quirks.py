@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from kitelon_engine.context import ScanContext
@@ -96,10 +97,27 @@ def test_metasploit_open_redis_and_crashes(tmp_path, monkeypatch, code):
     assert ("without a password" in found and '"high"' in found) is (code == 0)
 
 
-def test_screenshot_failure_says_why(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(gowitness, "which", lambda name: name)
-    error = 'exec: "google-chrome": executable file not found in $PATH'
-    monkeypatch.setattr(gowitness, "run_cmd", lambda args, **_kw: subprocess.CompletedProcess(args, 1, error, ""))
+def test_screenshot_without_a_browser_says_so(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gowitness, "which", lambda name: name if name == "gowitness" else None)
     assert not gowitness.capture_screenshot(ScanContext(tmp_path, "h", "web", "demo"), "http://h", tmp_path / "s/h.png")
     out = capsys.readouterr()
     assert "no Chrome or Chromium" in out.out + out.err
+
+
+def test_screenshots_run_as_the_unprivileged_user(tmp_path, monkeypatch):
+    calls, owners = [], []
+
+    def run(args, *, cwd, **_kwargs):
+        calls.append(args)
+        (Path(cwd) / "h.png").write_bytes(b"png")
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setenv("KITELON_MSFDB_USER", "kitelon")
+    monkeypatch.setattr(gowitness.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(gowitness.shutil, "chown", lambda _path, user: owners.append(user))
+    monkeypatch.setattr(gowitness, "which", lambda name: name)
+    monkeypatch.setattr(gowitness, "run_cmd", run)
+    output = tmp_path / "s/h.png"
+    assert gowitness.capture_screenshot(ScanContext(tmp_path, "h", "web", "demo"), "http://h", output)
+    assert output.read_bytes() == b"png"
+    assert calls[0][:4] == ["runuser", "-u", "kitelon", "--"] and owners == ["kitelon"]

@@ -7,6 +7,7 @@ FROM ubuntu:24.04
 # Refresh base packages on each image build (weekly cron rebuild pulls latest base).
 RUN apt-get update \
     && apt-get -y full-upgrade \
+    && apt-get install -y --no-install-recommends tini \
     && rm -rf /var/lib/apt/lists/*
 
 LABEL org.opencontainers.image.title="Kitelon" \
@@ -39,5 +40,6 @@ RUN chmod 755 /usr/local/bin/kitelon-entrypoint.sh \
 VOLUME ["/usr/share/kitelon/loot", "/var/log/kitelon"]
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/local/bin/kitelon-entrypoint.sh"]
+# tini clears up finished processes: each screenshot leaves a dozen Chrome ones behind.
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/kitelon-entrypoint.sh"]
 CMD ["help"]

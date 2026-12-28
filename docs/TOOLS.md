@@ -159,6 +159,6 @@ Then set `ZAP_ADDRESS="http://127.0.0.1:8090"` in `kitelon.conf` and `ZAP_API_KE
 | testssl.sh | git clone + bash wrapper; repo script must not be overwritten |
 | gobuster | `go install …/gobuster/v3@latest`; apt v3.0.1 tarball is too old for `dir` subcommand |
 | dirsearch | pinned to git tag **v0.4.3** (v0.5.x has breaking CLI changes) |
-| gowitness | v3 CLI: `gowitness scan single --write-none` |
+| gowitness | v3 CLI: `gowitness scan single --write-none`. Needs Chrome or Chromium (in the Docker image). A page can load content from other sites, so a screenshot may contact servers outside `OUT_OF_SCOPE`; `ENABLE_GOWITNESS="0"` turns it off |
 
 Re-run `sudo bash install.sh force` after upgrading to refresh git/pip/go tools.
