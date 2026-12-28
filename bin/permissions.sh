@@ -20,6 +20,9 @@ kitelon_secure_install() {
 
   kitelon_mark_executable "$dir/kitelon"
   kitelon_mark_executable "$dir/bin/kitelon_cli.py"
+  # Plugins that /usr/local/bin links to: without +x, scans skip them as "not found".
+  kitelon_mark_executable "$dir/plugins/dirsearch/dirsearch.py"
+  kitelon_mark_executable "$dir"/plugins/venvs/*/bin/*
 
   chown -R root:root "$dir" 2>/dev/null
 
