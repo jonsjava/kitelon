@@ -2,9 +2,12 @@ from pathlib import Path
 
 from kitelon_engine.context import ScanContext
 from kitelon_engine.tools.base import run_cmd, which
+from kitelon_engine.tools.nmap_parse import parse_live_hosts
 
 DEFAULT_PORTS = "1-10000"
 UDP_TOP_PORTS = 50
+# Ports that show a host is up when it ignores ping.
+SWEEP_PORTS = "22,80,443,445,3389,8080"
 
 
 def vulners_available() -> bool:
@@ -71,6 +74,18 @@ def build_udp_scan_args(
     ]
 
 
+def build_host_sweep_args(
+    nmap: str, network: str, output_xml: Path, *, ipv6: bool = False, exclude: Path | None = None
+) -> list[str]:
+    """Host discovery only: ping, ARP on the local network, and a few common ports."""
+    args = [nmap, "-sn", "-n", "-T4", "-PE", f"-PS{SWEEP_PORTS}", f"-PA{SWEEP_PORTS}"]
+    if ipv6:
+        args.append("-6")
+    if exclude:
+        args.extend(["--excludefile", str(exclude)])
+    return [*args, "-oX", str(output_xml), network]
+
+
 def _run_nmap(ctx: ScanContext, args: list[str], output_xml: Path, timeout: int) -> bool:
     output_xml.parent.mkdir(parents=True, exist_ok=True)
     proc = run_cmd(args, timeout=timeout)
@@ -119,6 +134,21 @@ def port_scan(
     shown = ports or ("fast" if fast else DEFAULT_PORTS)
     ctx.log(f"running nmap on {host} ports={shown}{script_note}")
     return _run_nmap(ctx, args, output_xml, 7200)
+
+
+def host_sweep(
+    ctx: ScanContext, network: str, output_xml: Path, *, ipv6: bool = False, exclude: Path | None = None
+) -> list[str]:
+    """Addresses in ``network`` that answered, in the order nmap reports them."""
+    nmap = which("nmap")
+    if not nmap:
+        ctx.log("nmap not found, skip host discovery")
+        return []
+    ctx.log(f"looking for live hosts in {network}")
+    args = build_host_sweep_args(nmap, network, output_xml, ipv6=ipv6, exclude=exclude)
+    if not _run_nmap(ctx, args, output_xml, 7200):
+        return []
+    return parse_live_hosts(output_xml)
 
 
 def udp_scan(ctx: ScanContext, host: str, output_xml: Path, *, top_ports: int = UDP_TOP_PORTS) -> bool:

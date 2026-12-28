@@ -30,6 +30,26 @@ def parse_open_ports(xml_path: Path) -> list[int]:
     return sorted(set(ports))
 
 
+def parse_live_hosts(xml_path: Path) -> list[str]:
+    """IP addresses of the hosts nmap reports as up."""
+    if not xml_path.is_file():
+        return []
+    try:
+        root = ET.parse(xml_path).getroot()
+    except ET.ParseError:
+        return []
+    hosts: list[str] = []
+    for host_el in root.findall("host"):
+        status = host_el.find("status")
+        if status is None or status.get("state") != "up":
+            continue
+        for addr in host_el.findall("address"):
+            if addr.get("addrtype") in ("ipv4", "ipv6") and addr.get("addr"):
+                hosts.append(str(addr.get("addr")))
+                break
+    return hosts
+
+
 def parse_nmap_services(xml_path: Path) -> list[NmapService]:
     if not xml_path.is_file():
         return []

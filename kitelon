@@ -3,6 +3,13 @@
 # Kitelon CLI: workspace scans, loot, database, and web UI launcher.
 # Authorized security testing and educational use only: see docs/LEGAL.md
 
+# Picking a scan and reading about tools needs neither root nor the database.
+case "${1:-}" in
+  guide|explain)
+    exec python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/bin/kitelon_guide.py" "$@"
+    ;;
+esac
+
 if [[ $EUID -ne 0 ]]; then
    echo "This script must be run as root"
    exit 1
@@ -115,6 +122,11 @@ function kl_help {
   local star
   printf -v star "${KL_C_INFO}[*]${KL_RESET}"
   cat <<EOHELP
+
+$star NOT SURE WHAT TO RUN?
+ kitelon guide                 (pick a goal; shows the plan before starting)
+ kitelon guide next -w <WORKSPACE>   (what to do after a scan)
+ kitelon explain [TOOL]        (what a tool finds and misses)
 
 $star QUICK START (authorized targets only)
  kitelon -w <WORKSPACE> -t <TARGET>
@@ -860,6 +872,7 @@ function kitelon_run_scan {
   SCAN_EXIT=$?
   if [[ $SCAN_EXIT -eq 0 ]] && [[ "$LOOT" != "0" ]] && [[ -n "$WORKSPACE" ]]; then
     loot
+    KITELON_INSTALL_DIR="$INSTALL_DIR" python3 "$INSTALL_DIR/bin/kitelon_guide.py" guide next -w "$WORKSPACE" || true
   fi
   exit $SCAN_EXIT
 }

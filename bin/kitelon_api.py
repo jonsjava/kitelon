@@ -54,6 +54,7 @@ from kitelon_db import (
     update_workspace,
     workspace_stats,
 )
+from kitelon_guide import build_plan, goals_payload
 from kitelon_scan_config import (
     VALID_MODE_IDS,
     merge_job_scan_args,
@@ -1123,7 +1124,22 @@ def create_app() -> FastAPI:
 
     @app.get("/api/v1/scan-config")
     def scan_config(_: None = Depends(require_api_key)) -> dict[str, Any]:
-        return scan_config_payload()
+        return {**scan_config_payload(), "goals": goals_payload()}
+
+    @app.post("/api/v1/scan-plan")
+    def scan_plan(payload: dict[str, Any], _: None = Depends(require_api_key)) -> dict[str, Any]:
+        """What a goal would run against a target. Starts nothing."""
+        port = payload.get("port")
+        try:
+            return build_plan(
+                str(payload.get("goal") or ""),
+                str(payload.get("target") or ""),
+                level=payload.get("level") or None,
+                port=int(port) if port not in (None, "") else None,
+                workspace=payload.get("workspace") or None,
+            )
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
 
     @app.get("/api/v1/schedules")
     def schedules(

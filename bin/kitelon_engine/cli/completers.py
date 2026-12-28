@@ -31,6 +31,9 @@ PRESET_DESCRIPTIONS: dict[str, str] = {
     "normal": "Full pipeline; recon options off by default",
     "stealth": "Fewer threads, lighter brute force",
     "web": "Web-focused modules on 80/443",
+    "inventory": "List hosts, ports and services; no vulnerability scanners",
+    "tls": "Certificate and TLS checks only (use with web-https)",
+    "gentle": "Common ports and a few web requests (use with stealth)",
 }
 
 COMMON_PORTS: dict[str, str] = {

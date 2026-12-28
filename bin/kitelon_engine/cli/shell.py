@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,19 @@ from kitelon_db import (
     update_workspace,
     workspace_stats,
 )
+from kitelon_guide import (
+    GOALS_BY_ID,
+    GuideError,
+    build_plan,
+    confirm,
+    format_goals,
+    format_next,
+    format_plan,
+    format_tool,
+    format_tool_list,
+    wizard,
+)
+from kitelon_guide_data import TOOLS
 from kitelon_log import get_logger
 from kitelon_scan_config import SCAN_MODES, SCAN_OPTIONS
 
@@ -154,6 +168,7 @@ class KitelonShell(Cmd):
         "  workspace create demo && use demo && scan -t scanme.nmap.org\n"
         "  use demo && scan -t example.com -m normal -o -re -pr osint-deep\n"
         "  scan -t a.example.com ; scan -t b.example.com\n"
+        "Not sure what to run? Type guide.\n"
         "Type help or help <command> for details. Append help to any command for usage, e.g. workspace show help.\n"
         "Ctrl+C to exit."
     )
@@ -416,6 +431,69 @@ class KitelonShell(Cmd):
             return self._success(msg)
         except CliError as exc:
             return self._failure(str(exc))
+
+    # --- guide ---
+
+    guide_parser = Cmd2ArgumentParser()
+    guide_parser.add_argument("goal", nargs="?", choices=[*GOALS_BY_ID, "next"], help="Goal, or next")
+    guide_parser.add_argument("-t", dest="target", help="Host, domain, URL or address range")
+    _workspace_arg(guide_parser, with_completion=True)
+    guide_parser.add_argument("-l", "--level", help="quick, standard or deep, where the goal has them")
+    guide_parser.add_argument("-p", dest="port", type=int, help="Check one port (website and tls goals)")
+
+    @with_argparser(guide_parser)
+    @with_category("Scanning")
+    def do_guide(self, args: argparse.Namespace) -> bool:
+        """Pick a scan by goal, see what it will run, then queue it."""
+        try:
+            # Not _resolve_ws: queueing creates the workspace if it is new.
+            workspace = args.workspace or self.session.workspace
+            if args.goal == "next":
+                if not workspace:
+                    raise CliError("workspace required (use -w or `use <alias>`)")
+                self.poutput(format_next(LOOT_ROOT, self._resolve_ws(workspace)))
+                return self._success()
+            if not sys.stdin.isatty() and not (args.goal and args.target):
+                self.poutput(format_goals())
+                return self._success()
+            answers = {
+                "goal": args.goal,
+                "target": args.target,
+                "level": args.level,
+                "port": args.port,
+                "workspace": workspace,
+            }
+            plan = wizard(input, self.poutput, **answers) if sys.stdin.isatty() else build_plan(
+                answers.pop("goal"), answers.pop("target"), **answers
+            )
+            self.poutput(f"\n{format_plan(plan, console=True)}\n")
+            if not sys.stdin.isatty():
+                return self._success()
+            if not confirm(input, "Queue this scan now? Only scan systems you're allowed to test."):
+                return self._success("Nothing queued.")
+            job_id = enqueue_scan(
+                target=plan["target"],
+                workspace=plan["workspace"],
+                mode=plan["mode"],
+                options=plan["options"],
+            )
+            self.session.last_job_id = job_id
+            self.session.clear_cache()
+            return self._success(f"Enqueued job #{job_id}")
+        except (CliError, GuideError) as exc:
+            return self._failure(str(exc))
+        except (EOFError, KeyboardInterrupt):
+            return self._success("Nothing queued.")
+
+    explain_parser = Cmd2ArgumentParser()
+    explain_parser.add_argument("tool", nargs="?", choices=list(TOOLS))
+
+    @with_argparser(explain_parser)
+    @with_category("Scanning")
+    def do_explain(self, args: argparse.Namespace) -> bool:
+        """What a tool finds, what it misses and how to read its results."""
+        self.poutput(format_tool(args.tool) if args.tool else format_tool_list())
+        return self._success()
 
     # --- workspace ---
 

@@ -2,6 +2,7 @@
 
 
 import re
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -170,18 +171,43 @@ def _config_from_merged(merged: dict[str, str], install_dir: Path) -> dict[str, 
     }
 
 
+def _out_of_scope(paths: tuple[Path, ...]) -> list[str]:
+    """Patterns from the bash array OUT_OF_SCOPE=(...); the last file that sets it wins."""
+    patterns: list[str] = []
+    for path in paths:
+        if not path.is_file():
+            continue
+        text = path.read_text(errors="replace")
+        for match in re.finditer(r"^\s*OUT_OF_SCOPE=\((.*?)\)\s*$", text, re.MULTILINE | re.DOTALL):
+            patterns = shlex.split(match.group(1), comments=True)
+    return [p for p in patterns if p]
+
+
+def matches_scope_pattern(host: str, patterns: list[str]) -> bool:
+    """Same rule as the kitelon script: an unanchored regular expression."""
+    for pattern in patterns:
+        try:
+            if re.search(pattern, host):
+                return True
+        except re.error:
+            if pattern in host:
+                return True
+    return False
+
+
 def load_config(install_dir: Path) -> dict[str, Any]:
     merged: dict[str, str] = {}
-    for path in (
+    paths = (
         install_dir / "kitelon.conf",
         Path("/root/.kitelon.conf"),
         Path("/root/.kitelon_api_keys.conf"),
-    ):
+    )
+    for path in paths:
         merged.update(_parse_conf_file(path))
 
     merged.setdefault("INSTALL_DIR", str(install_dir))
     merged = _expand_conf_values(merged)
-    return _config_from_merged(merged, install_dir)
+    return {**_config_from_merged(merged, install_dir), "out_of_scope": _out_of_scope(paths)}
 
 
 def load_preset(install_dir: Path, name: str) -> dict[str, Any]:

@@ -22,10 +22,14 @@
       <p class="muted" style="margin:0;font-size:0.85rem">
         Examples: <code>0 2 * * *</code> daily 02:00 · <code>0 0 * * 0</code> weekly Sunday · <code>0 0 1 * *</code> monthly
       </p>
-      <label>Mode
-        <select name="mode" id="sched-mode"></select>
-      </label>
-      <div id="sched-options"></div>
+      <div id="goal-picker" class="goal-picker"></div>
+      <fieldset id="advanced-scan" class="scan-options-fieldset">
+        <legend>Mode and options</legend>
+        <label>Mode
+          <select name="mode" id="sched-mode"></select>
+        </label>
+        <div id="sched-options"></div>
+      </fieldset>
       <button type="submit">Create schedule</button>
     </form>
 
@@ -41,21 +45,30 @@
     <p id="error" class="error"></p>
   </main>
   <script src="/static/app.js"></script>
+  <script src="/static/guide.js"></script>
   <script>
     const {
       api, renderNav, validateWorkspaceAlias, sanitizeWorkspaceAlias,
-      scanOptionsFromForm, renderScanOptions, fillModeSelect, fillRow,
+      renderScanOptions, fillModeSelect, fillRow,
     } = KitelonUI;
 
     renderNav("schedules", "Scheduled scans");
 
     let scanConfig = null;
+    let guide = null;
 
     async function loadScanConfig() {
       if (scanConfig) return scanConfig;
       scanConfig = await api("/api/v1/scan-config");
       fillModeSelect(document.getElementById("sched-mode"), scanConfig.modes);
       renderScanOptions(document.getElementById("sched-options"), scanConfig.options, "sched");
+      guide = KitelonGuide.bind({
+        form: document.getElementById("create-schedule"),
+        container: document.getElementById("goal-picker"),
+        advanced: document.getElementById("advanced-scan"),
+        goals: scanConfig.goals,
+        confirmLabel: "Create this schedule",
+      });
       return scanConfig;
     }
 
@@ -118,16 +131,18 @@
         document.getElementById("error").textContent = aliasErr;
         return;
       }
-      const options = scanOptionsFromForm(ev.target);
       try {
+        document.getElementById("error").textContent = "";
+        const scan = await guide.prepare(workspace);
+        if (!scan) return;
         await api("/api/v1/schedules", {
           method: "POST",
           body: JSON.stringify({
             workspace,
-            target: fd.get("target"),
+            target: scan.target,
             cron: fd.get("cron"),
-            mode: fd.get("mode"),
-            options,
+            mode: scan.mode,
+            options: scan.options,
           }),
         });
         ev.target.reset();

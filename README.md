@@ -147,6 +147,8 @@ presets, common ports).
 Queued scans need `kitelon_worker` running; `--sync` runs in the foreground and
 imports loot when finished (no worker required). Full reference: [docs/CLI.md](docs/CLI.md).
 
+**Not sure which scan to run?** `sudo kitelon guide` asks what you want to find out, shows exactly what will run, and starts nothing until you agree. The web UI's Jobs page has the same goals. `kitelon explain nuclei` says what a tool finds and misses. See [docs/GUIDE.md](docs/GUIDE.md).
+
 **Plugins:** Kitelon integrates external scanners as **plugins** with optional **addons** and content **packs**. See [docs/GLOSSARY.md](docs/GLOSSARY.md), [docs/PLUGINS.md](docs/PLUGINS.md), [docs/MODULARITY.md](docs/MODULARITY.md).
 
 ## Scan modes
