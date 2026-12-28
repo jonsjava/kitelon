@@ -31,6 +31,7 @@ All notable changes to Kitelon are documented here.
 - theHarvester: pip installed a 0.0.1 stub with no `theHarvester` command. `install.sh` now installs release 4.11.1 from GitHub in its own virtualenv (Python 3.12+).
 - metagoofil: replaced the 2015 Python 2 version with the maintained Python 3 fork (`opsdisk/metagoofil` v1.5.1) in its own virtualenv. Existing clones are switched over. Found URLs are saved to `urls.txt` and `summary.json`. Google often blocks its searches, so an empty result doesn't mean the site has no files; the scan log says so.
 - A theHarvester or metagoofil timeout is logged instead of ending the scan.
+- dirsearch and theHarvester were skipped as "not found" after a full install: the last install step took execute permission off every plugin. `bin/permissions.sh` now keeps it on the plugins that `/usr/local/bin` links to.
 
 ## [0.7.1] - 2026-12-19
 
