@@ -17,7 +17,7 @@ export KITELON_TEST_DB_URL=postgresql://postgres:kitelon@127.0.0.1:15432/postgre
 pytest --cov --cov-report=term-missing:skip-covered
 ```
 
-CI does the same and fails below 85% line coverage of `bin/` (`bin/zap-scan.py`, a third-party sample, isn't counted). Without a database, coverage comes out lower.
+CI does the same and fails below 85% line coverage of `bin/`. Without a database, coverage comes out lower.
 
 Shared fixtures are in `tests/conftest.py`: `db` (empty database and install directory), `workspace` (sample loot on disk) and `imported` (the same loot imported, with reports). `tests/test_engine.py` runs every scan mode with stand-ins for the external tools; a new scan mode must be added to its `MODES` table.
 

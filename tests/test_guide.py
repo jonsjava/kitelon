@@ -68,11 +68,16 @@ def test_tool_settings_exist():
     from kitelon_engine.config import _PRESET_KEYS
 
     config = guide_config()
-    keys = {*_PRESET_KEYS, "SHODAN_API_KEY", "CENSYS_APP_ID", "CENSYS_API_SECRET"}
+    keys = {*_PRESET_KEYS, "ZAP_ADDRESS", "ZAP_API_KEY", "SHODAN_API_KEY", "CENSYS_APP_ID", "CENSYS_API_SECRET"}
     for tool_id, tool in TOOLS.items():
         assert set(tool["settings"]) <= keys, tool_id
         assert tool.get("option", "threads") in config, tool_id
         assert set(tool.get("keys", ())) <= set(config), tool_id
+
+
+def test_zap_status_follows_its_setting():
+    assert "needs a running ZAP" in guide._is_on(TOOLS["zap"], {})
+    assert guide._is_on(TOOLS["zap"], {"zap_address": "http://127.0.0.1:8090"}) == "always on"
 
 
 def test_guide_doc_is_up_to_date():

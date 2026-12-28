@@ -10,6 +10,9 @@ All notable changes to Kitelon are documented here.
 - `OUT_OF_SCOPE` entries in the install directory's `kitelon.conf` and in `/root/.kitelon.conf` are combined. Before, an empty `OUT_OF_SCOPE=()` in the second silently cancelled the first.
 - The `kitelon` script no longer uses a shared file in `/tmp` for the scope check, where two scans started together could affect each other.
 
+### Fixed
+- ZAP results are imported. `web-deep` and `full-audit` ran a sample script that never saved its results, so ZAP findings never appeared. Kitelon now drives ZAP itself: set `ZAP_ADDRESS` (and `ZAP_API_KEY`) to turn it on. **If you already run ZAP for Kitelon, you need to set `ZAP_ADDRESS`.** ZAP stays on the scanned site, and the `zapv2` package is no longer needed.
+
 ## [0.8.2] - 2026-12-28
 
 ### Security

@@ -300,9 +300,10 @@ def format_plan(plan: dict[str, Any], *, console: bool = False) -> str:
 
 
 def _is_on(tool: dict[str, Any], config: dict[str, Any]) -> str:
-    if "external" in tool:
+    missing_key = any(not str(config.get(key) or "").strip() for key in tool.get("keys", ()))
+    if "external" in tool and (missing_key or not tool.get("keys")):
         return tool["external"]
-    if any(not str(config.get(key) or "").strip() for key in tool.get("keys", ())):
+    if missing_key:
         return "needs an API key"
     if "option" not in tool:
         return "always on"

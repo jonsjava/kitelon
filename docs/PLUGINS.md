@@ -70,4 +70,4 @@ Git checkouts used by plugins (not packs): testssl.sh, wafw00f, dirsearch, metag
 
 | Plugin | Notes |
 |--------|-------|
-| OWASP ZAP | `web-deep` mode; external daemon — not in registry yet |
+| OWASP ZAP | `web-deep` mode; external daemon (`ZAP_ADDRESS`), not in registry yet |

@@ -137,7 +137,17 @@ If a tier's list is not installed the engine logs it and falls back (deep → la
 
 | Tool | Notes |
 |------|-------|
-| OWASP ZAP | `bin/zap-scan.py` + `web-deep` mode. Upstream example by aine-rb (Sopra Steria), adapted for Kitelon. Requires external ZAP daemon, `zapv2` pip, and an API key from ZAP → Tools → Options → API |
+| OWASP ZAP | Used by `web-deep` and `full-audit` when `ZAP_ADDRESS` is set. See below. |
+
+### OWASP ZAP
+
+Kitelon talks to a ZAP daemon you run yourself:
+
+```bash
+zap.sh -daemon -host 127.0.0.1 -port 8090 -config api.key=CHANGE_ME
+```
+
+Then set `ZAP_ADDRESS="http://127.0.0.1:8090"` in `kitelon.conf` and `ZAP_API_KEY="CHANGE_ME"` in `/root/.kitelon_api_keys.conf`. For ports 80 and 443, Kitelon spiders the site and runs ZAP's **active scan, which sends real attack requests**, limited to the scanned host. Alerts are saved to `artifacts/tools/zap/<host>-<port>.json` and imported as findings.
 
 ---
 
