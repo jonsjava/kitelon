@@ -2,7 +2,7 @@
 
 All notable changes to Kitelon are documented here.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-28
 
 ### Added
 - The README now promises that Kitelon will never go closed source and never have a paid version.
