@@ -51,6 +51,7 @@ jobs:
           VET_COMMUNITY_MODE: "true"  # no API key
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -o pipefail  # or tee hides a failed scan
           cd "$RUNNER_TEMP"
           rc=0
           ./vet --no-banner --log vet.log scan -s -D scan --malware-query --fail-fast \
