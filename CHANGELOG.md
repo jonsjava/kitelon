@@ -12,6 +12,16 @@ All notable changes to Kitelon are documented here.
 - Run records are archived with the workspace's other loot (`runs/*/*`), so they're included in workspace export ZIPs.
 - The HTTP header check now reports an unreachable URL as not run instead of "no findings".
 
+### Python 3.13
+- Python 3.13 is supported: CI runs lint and tests on 3.12 and 3.13, and the slim dev image (`docker/Dockerfile.dev`) uses 3.13. The main image stays on Ubuntu 24.04's Python 3.12.
+- `install.sh` installs `setuptools<82` when `pkg_resources` is missing. The `shodan` command and dirsearch need it, and setuptools 82 removed it.
+
+### Broken tools fixed
+- webtech never worked in the Docker image: it crashed because `~/.local/share` didn't exist. Kitelon now creates it. Its results are also parsed now; the parser expected a different JSON layout, so detected technologies were never imported or used to pick ffuf extensions.
+- theHarvester: pip installed a 0.0.1 stub with no `theHarvester` command. `install.sh` now installs release 4.11.1 from GitHub in its own virtualenv (Python 3.12+).
+- metagoofil: replaced the 2015 Python 2 version with the maintained Python 3 fork (`opsdisk/metagoofil` v1.5.1) in its own virtualenv. Existing clones are switched over. Found URLs are saved to `urls.txt` and `summary.json`. Google often blocks its searches, so an empty result doesn't mean the site has no files; the scan log says so.
+- A theHarvester or metagoofil timeout is logged instead of ending the scan.
+
 ## [0.7.1] - 2026-12-19
 
 ### Install / Docker

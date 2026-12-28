@@ -16,7 +16,7 @@ Registry manifest: [`conf/plugins/registry.json`](../conf/plugins/registry.json)
 | nmap | https://nmap.org | apt/dnf/pacman/brew | **Engine**: port discovery, service scan, `vulners.nse` |
 | nikto | https://github.com/sullo/nikto | apt (Debian) / optional (RHEL) | **Engine** `ENABLE_NIKTO` |
 | whois | distro | apt/dnf/pacman/brew | **Engine** OSINT (`--osint` / `-o`) |
-| theHarvester | https://github.com/laramies/theHarvester | apt optional + pip | **Engine** OSINT |
+| theHarvester | https://github.com/laramies/theHarvester | Kali: apt; else pinned release (**4.11.1**) in `$PLUGINS_DIR/venvs/theHarvester` | **Engine** OSINT; needs Python 3.12+ |
 | dnsrecon | https://github.com/darkoperator/dnsrecon | apt optional | **Engine** `ENABLE_DNSRECON` |
 | wkhtmltopdf | https://wkhtmltopdf.org | apt/brew | **Report**: `report.py` / pdfkit |
 | metasploit | https://github.com/rapid7/metasploit-framework | omnibus installer / brew / pacman | **Engine** `ENABLE_METASPLOIT`: auxiliary scanners via `msfconsole` |
@@ -85,7 +85,7 @@ Vendored upstream repos for plugins (not content packs):
 | testssl.sh | https://github.com/drwetter/testssl.sh | **Engine** `ENABLE_TESTSSL`; wrapper at `/usr/local/bin/testssl.sh` |
 | wafw00f | https://github.com/EnableSecurity/wafw00f | pip install from clone |
 | dirsearch | https://github.com/maurosoria/dirsearch (**v0.4.3**) | **Engine** `ENABLE_DIRSEARCH` |
-| metagoofil | https://github.com/laramies/metagoofil | **Engine** `ENABLE_METAGOOFILE` (opt-in) |
+| metagoofil | https://github.com/opsdisk/metagoofil (**v1.5.1**) | **Engine** `ENABLE_METAGOOFILE` (opt-in); runs from `$PLUGINS_DIR/venvs/metagoofil` |
 | ssh-audit | https://github.com/jtesta/ssh-audit | **Engine** `ENABLE_SSH_AUDIT` (port 22) |
 | enum4linux-ng | https://github.com/cddmp/enum4linux-ng | apt or git fallback: see above |
 | nuclei-templates | updated by `nuclei -update-templates` during install | Nuclei **pack** (`NUCLEI_TEMPLATES`); move under `conf/packs/` in a future release |

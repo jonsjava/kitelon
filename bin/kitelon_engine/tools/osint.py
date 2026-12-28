@@ -1,5 +1,6 @@
 
 
+import subprocess
 from pathlib import Path
 
 from kitelon_engine.context import ScanContext
@@ -14,8 +15,14 @@ def run_theharvester(ctx: ScanContext, domain: str, output: Path) -> bool:
 
     args = [harvester, "-d", domain, "-b", "all", "-f", str(output.with_suffix(""))]
     ctx.log(f"running theHarvester on {domain}")
-    run_cmd(args, timeout=1800)
-    return True
+    try:
+        proc = run_cmd(args, timeout=1800)
+    except subprocess.TimeoutExpired:
+        ctx.log(f"theHarvester timed out on {domain}")
+        return False
+    if proc.returncode != 0:
+        ctx.log(f"theHarvester exited {proc.returncode} on {domain}")
+    return proc.returncode == 0
 
 
 def run_whois(ctx: ScanContext, domain: str, output: Path) -> bool:

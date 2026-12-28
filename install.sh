@@ -221,6 +221,94 @@ kitelon_pip_ensure_cryptography() {
     return 1
 }
 
+# The shodan CLI and dirsearch still import pkg_resources, which setuptools 82
+# removed and Python 3.12+ no longer bundles. Debian/Ubuntu usually have it from
+# python3-pkg-resources; elsewhere install the last setuptools line that ships it.
+kitelon_pip_ensure_pkg_resources() {
+    python3 -W ignore -c "import pkg_resources" 2>/dev/null && return 0
+    if kitelon_pip_install install 'setuptools>=78.1.1,<82' --break-system-packages \
+        || kitelon_pip_install install 'setuptools>=78.1.1,<82' --break-system-packages --user; then
+        kl_msg_ok "setuptools <82 (pkg_resources)"
+        return 0
+    fi
+    warn_optional "setuptools <82 install failed; shodan CLI and dirsearch may not start"
+    return 1
+}
+
+# Tools whose pinned requirements clash with Kitelon's own packages get a
+# virtualenv each. Usage: kitelon_tool_venv NAME VERSION PIP_ARGS... [-- UPGRADES...]
+# UPGRADES are installed afterwards, past the tool's own pins (for CVE fixes).
+# Left alone when it already holds VERSION on the current Python.
+kitelon_tool_venv() {
+    local name="$1" version="$2"
+    shift 2
+    local venv="$PLUGINS_DIR/venvs/$name"
+    local -a pip_args=() upgrades=()
+    while [[ $# -gt 0 && "$1" != "--" ]]; do pip_args+=("$1"); shift; done
+    [[ $# -gt 0 ]] && upgrades=("${@:2}")
+    local want
+    want="$version ${upgrades[*]:-} $(python3 --version 2>&1)"
+    if [[ "$(cat "$venv/.kitelon-version" 2>/dev/null)" == "$want" ]] && "$venv/bin/python" -c '' 2>/dev/null; then
+        return 0
+    fi
+    mkdir -p "$PLUGINS_DIR/venvs"
+    # --clear: rebuild, so a distro Python upgrade can't leave a broken venv.
+    if ! python3 -m venv --clear "$venv" >/dev/null 2>&1; then
+        warn_optional "$name: python3 -m venv failed (is python3-venv installed?)"
+        return 1
+    fi
+    PIP_ROOT_USER_ACTION=ignore run_quiet "$name pip install failed" \
+        "$venv/bin/python" -m pip install -q --disable-pip-version-check "${pip_args[@]}" || return 1
+    if [[ ${#upgrades[@]} -gt 0 ]]; then
+        PIP_ROOT_USER_ACTION=ignore run_quiet "$name dependency upgrade failed" \
+            "$venv/bin/python" -m pip install -q --disable-pip-version-check --upgrade "${upgrades[@]}" || return 1
+    fi
+    # Not needed at runtime, and pip bundles old libraries that Trivy flags.
+    "$venv/bin/python" -m pip uninstall -q -y pip >/dev/null 2>&1 || true
+    printf '%s\n' "$want" > "$venv/.kitelon-version"
+}
+
+# theHarvester's PyPI package is a 0.0.1 stub without a command, so install a
+# pinned release from GitHub. 4.11.1 is the last one that runs on Python 3.12/3.13.
+THEHARVESTER_VERSION="4.11.1"
+install_theharvester() {
+    local bin="$PLUGINS_DIR/venvs/theHarvester/bin/theHarvester"
+    if command -v theHarvester &>/dev/null && [[ ! -e "$bin" ]]; then
+        kl_msg_ok "theHarvester: $(command -v theHarvester)"
+        return 0
+    fi
+    if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then
+        warn_optional "theHarvester $THEHARVESTER_VERSION needs Python 3.12 or newer, skipped"
+        return 1
+    fi
+    # 4.11.1 pins releases of these with HIGH/CRITICAL CVEs.
+    kitelon_tool_venv theHarvester "$THEHARVESTER_VERSION" \
+        "git+https://github.com/laramies/theHarvester.git@$THEHARVESTER_VERSION" \
+        -- 'aiohttp>=3.14.4' 'certifi>=2026.10.18' 'dnspython>=2.9.2' || return 1
+    ln -sfn "$bin" /usr/local/bin/theHarvester
+    kl_msg_ok "theHarvester $THEHARVESTER_VERSION"
+}
+
+# opsdisk/metagoofil is the maintained Python 3 version; laramies/metagoofil
+# (cloned by older Kitelon releases) only runs on Python 2.
+METAGOOFIL_VERSION="v1.5.1"
+install_metagoofil() {
+    local repo="$PLUGINS_DIR/metagoofil"
+    local url="https://github.com/opsdisk/metagoofil.git"
+    if [[ -d "$repo/.git" ]]; then
+        if ! { git -C "$repo" remote set-url origin "$url" \
+            && git -C "$repo" fetch -q --depth 1 origin "refs/tags/$METAGOOFIL_VERSION" \
+            && git -C "$repo" checkout -q -f --detach FETCH_HEAD; } >/dev/null 2>&1; then
+            warn_optional "metagoofil git update failed"
+            return 1
+        fi
+    else
+        git_clone_optional "metagoofil" "$url" "$repo" -b "$METAGOOFIL_VERSION" --depth 1 || return 1
+    fi
+    kitelon_tool_venv metagoofil "$METAGOOFIL_VERSION" -r "$repo/requirements.txt" || return 1
+    kl_msg_ok "metagoofil $METAGOOFIL_VERSION"
+}
+
 _pkg_install_run() {
     local packages=("$@")
     case "$OS" in
@@ -538,7 +626,7 @@ install_base_dependencies() {
                 sudo gpg curl wget git
                 nmap nikto
                 whois dnsutils
-                python3 python3-pip
+                python3 python3-pip python3-venv
                 dos2unix
                 net-tools iputils-ping
                 libssl-dev
@@ -600,11 +688,7 @@ install_base_dependencies() {
         if [[ "$IS_KALI" == "1" ]]; then
             pkg_install_optional theharvester
         fi
-        if ! command -v theHarvester &>/dev/null; then
-            pip_install_pkg theHarvester || warn_optional "pip install theHarvester failed"
-        else
-            kl_msg_ok "theHarvester: $(command -v theHarvester)"
-        fi
+        install_theharvester || warn_optional "theHarvester install failed"
     fi
 }
 
@@ -1098,13 +1182,8 @@ exec bash \"$testssl_repo/testssl.sh\" \"\$@\""
     install_wafw00f || warn_optional "wafw00f install failed"
 
     # metagoofil: metadata / file discovery OSINT
-    local metagoofil_repo="$PLUGINS_DIR/metagoofil"
-    kitelon_git_sync "metagoofil" https://github.com/laramies/metagoofil.git "$metagoofil_repo"
-    if [[ -f "$metagoofil_repo/metagoofil.py" ]]; then
-        chmod 755 "$metagoofil_repo/metagoofil.py" 2>/dev/null || chmod +x "$metagoofil_repo/metagoofil.py" || true
-        kl_msg_ok "metagoofil"
-    fi
-    
+    install_metagoofil || warn_optional "metagoofil install failed"
+
     # Dirsearch: web path brute-forcer (git v0.4.3; flags match scan scripts)
     local dirsearch_repo="$PLUGINS_DIR/dirsearch"
     kitelon_git_sync "dirsearch" https://github.com/maurosoria/dirsearch.git "$dirsearch_repo" "v0.4.3"
@@ -1121,6 +1200,8 @@ exec bash \"$testssl_repo/testssl.sh\" \"\$@\""
     kl_msg_info "Installing engine tools (enum4linux-ng, smbmap)..."
     install_smb_engine_tools
     kitelon_pip_ensure_cryptography || true
+    # After every plugin's requirements, which can pull in the newest setuptools.
+    kitelon_pip_ensure_pkg_resources || true
 }
 
 install_smb_engine_tools() {

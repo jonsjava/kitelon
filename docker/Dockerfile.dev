@@ -2,7 +2,7 @@
 # Build:  docker build -f docker/Dockerfile.dev -t kitelon:dev .
 # Use with the same docker-compose.yml: set image: kitelon:dev on services.
 
-FROM python:3.12-slim-bookworm
+FROM python:3.13-slim-bookworm
 
 LABEL org.opencontainers.image.title="Kitelon (dev)" \
       org.opencontainers.image.description="Kitelon API/worker without full tool chain"

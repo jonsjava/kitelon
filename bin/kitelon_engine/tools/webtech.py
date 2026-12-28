@@ -1,11 +1,32 @@
 
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 from kitelon_engine.context import ScanContext
 from kitelon_engine.tools.base import run_cmd, which
+
+
+def _ensure_data_home() -> None:
+    """webtech crashes on import when the parent of its data directory is missing."""
+    data_home = os.environ.get("XDG_DATA_HOME") or "~/.local/share"
+    Path(data_home).expanduser().mkdir(parents=True, exist_ok=True)
+
+
+def _extract_json(stdout: str) -> dict[str, Any] | None:
+    """The report from webtech's stdout, which also carries database-update messages."""
+    for line in reversed(stdout.splitlines()):
+        if not line.lstrip().startswith("{"):
+            continue
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):
+            return data
+    return None
 
 
 def run_webtech(ctx: ScanContext, url: str, output: Path) -> bool:
@@ -14,28 +35,56 @@ def run_webtech(ctx: ScanContext, url: str, output: Path) -> bool:
         ctx.log("webtech not found, skip tech fingerprint")
         return False
 
+    _ensure_data_home()
     args = [webtech, "-u", url, "--json"]
     ctx.log(f"running webtech on {url}")
     proc = run_cmd(args, timeout=180)
+    data = _extract_json(proc.stdout or "")
+    if data is None:
+        lines = (proc.stderr or proc.stdout or "").strip().splitlines()
+        detail = f": {lines[-1][:200]}" if lines else ""
+        ctx.log(f"webtech failed on {url} (exit {proc.returncode}){detail}")
+        return False
     output.parent.mkdir(parents=True, exist_ok=True)
-    text = (proc.stdout or proc.stderr or "").strip()
-    if text:
-        output.write_text(text, encoding="utf-8")
-    return output.is_file() and output.stat().st_size > 0
+    output.write_text(json.dumps(data), encoding="utf-8")
+    return True
+
+
+def _versions(value: Any) -> list[str]:
+    if isinstance(value, (list, tuple)):
+        return [str(v) for v in value if v]
+    return [str(value)] if value else []
+
+
+def parse_webtech_text(text: str) -> list[dict[str, Any]]:
+    """Technologies in webtech JSON: ``{url: {"tech": [{"name", "version"}]}}``.
+
+    Also accepts the flat ``{"tech": {name: {"version": [...]}}}`` form.
+    """
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(data, dict):
+        return []
+    reports = [data] if "tech" in data else [v for v in data.values() if isinstance(v, dict)]
+    techs: list[dict[str, Any]] = []
+    for report in reports:
+        found = report.get("tech") or []
+        if isinstance(found, dict):
+            for name, info in found.items():
+                version = info.get("version") if isinstance(info, dict) else None
+                techs.append({"name": name, "versions": _versions(version)})
+        elif isinstance(found, list):
+            techs.extend(
+                {"name": str(item["name"]), "versions": _versions(item.get("version"))}
+                for item in found
+                if isinstance(item, dict) and item.get("name")
+            )
+    return techs
 
 
 def parse_webtech_json(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-    except json.JSONDecodeError:
-        return []
-    techs: list[dict[str, Any]] = []
-    if isinstance(data, dict):
-        for name, info in data.get("tech", {}).items():
-            versions = []
-            if isinstance(info, dict):
-                versions = info.get("version", []) or []
-            techs.append({"name": name, "versions": versions})
-    return techs
+    return parse_webtech_text(path.read_text(encoding="utf-8", errors="replace"))
