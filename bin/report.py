@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 
 import argparse
-import shutil
 import secrets
+import shutil
 import sys
 from pathlib import Path
 
