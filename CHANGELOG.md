@@ -2,7 +2,7 @@
 
 All notable changes to Kitelon are documented here.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-28
 
 ### Added
 - Screenshots work in the Docker image, which now includes Google Chrome (about 520 MB). The browser runs as an unprivileged user. Elsewhere, the installer adds Chromium where the distribution packages it; on Ubuntu and Pop!_OS, install Chrome or Chromium yourself. A page can load content from other sites, so a screenshot may contact servers outside your scope; set `ENABLE_GOWITNESS="0"` to turn screenshots off.
