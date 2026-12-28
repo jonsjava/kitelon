@@ -2,7 +2,17 @@
 
 All notable changes to Kitelon are documented here.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-28
+
+### Pick a scan by goal
+- `kitelon guide` asks what you want to find out (what's on my network, is my website vulnerable, are my certificates okay, and so on), shows the tools, how intrusive the scan is and the exact command, and starts nothing until you say yes. It accepts pasted URLs. The same command in `kitelon-cli` queues the scan.
+- The web UI's Jobs and Schedules forms ask the same questions first and show the plan before queueing. Modes and options are still there under "Choose the scan mode myself".
+- `kitelon explain [TOOL]` says what a tool finds, what it misses, how to read its results and whether it's switched on.
+- `kitelon guide next -w WORKSPACE` sums up the latest scan: what to look at first, which tools didn't run properly, and what to try next. Scans started with `kitelon` show it when they end.
+- New [docs/GUIDE.md](docs/GUIDE.md), generated from the same data. New presets: `inventory`, `tls` and `gentle`. API: `goals` in `GET /api/v1/scan-config`, and `POST /api/v1/scan-plan`.
+
+### Fixed
+- `discover` never scanned a range: the `/24` was dropped, so `10.0.0.0/24` scanned only `10.0.0.0`. It now runs an nmap host sweep (ping, ARP and common ports) over the whole range and scans each host that answers, up to `MAX_HOSTS`. Hosts that ignore all of those are skipped; scan them by address. Addresses matching `OUT_OF_SCOPE` are left out. **If you have `discover` schedules, they will now scan the whole range and take much longer.**
 
 ### Scan runs
 - Each scan now keeps its own record under `loot/workspace/<alias>/runs/<scan_id>/`: `run.json` (target, mode, queue job id, start/finish, status `running`/`completed`/`failed`/`interrupted`), `findings.jsonl` (only this run's findings, each stamped with `scan_id`), and `coverage.jsonl` (which host, port and tool the run covered, and whether the tool actually ran: `ok`, `failed`, `skipped`, `unknown`). This is the groundwork for a findings lifecycle (first/last seen, fixed, reopened) and diffs between scans. See [docs/PIPELINES.md](docs/PIPELINES.md#scan-runs-and-coverage).

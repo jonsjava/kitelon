@@ -18,6 +18,17 @@ kitelon[demo]> scan -t example.com -m normal -o -re -pr osint-deep
 kitelon[demo]> scan -t example.com && jobs wait --last
 ```
 
+## Not sure what to run?
+
+`guide` asks what you want to find out, shows what the scan will run, and queues it only when you say yes. `guide next` sums up the workspace's latest scan. `explain <tool>` says what a tool finds and misses. All goals: [GUIDE.md](GUIDE.md).
+
+```text
+kitelon> guide
+kitelon> guide website -t www.example.com -l quick
+kitelon[demo]> guide next
+kitelon> explain nuclei
+```
+
 ## Session
 
 ```text
@@ -30,6 +41,8 @@ context                  # show workspace + last job id
 | Command | Purpose |
 |---------|---------|
 | `scan -t TARGET [-w WS] [-m MODE] [opts] [--sync] [--wait]` | Queue or run scan (`--sync` = foreground) |
+| `guide [GOAL] [-t TARGET] [-l LEVEL] [-p PORT]` | Pick a scan by goal; `guide next` after one |
+| `explain [TOOL]` | What a tool finds, misses and needs |
 | `workspace list\|show\|create\|update\|delete\|rename-host` | Workspace CRUD |
 | `workspace reports <ALIAS> [-o OUT] [--force] [--no-html]` | Pack all reports (scan, pentest, SSL/TLS) into one ZIP as PDF + HTML |
 | `upgrade status\|pause\|resume` | Job-queue pause state; pause/resume around an upgrade (bash: `kitelon upgrade drain` waits for running scans) |

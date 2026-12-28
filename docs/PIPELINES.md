@@ -39,7 +39,7 @@ loot/workspace/<alias>/
 | `web-http` / `web-https` | `simple.web_http` / `simple.web_https` | Single-port web stack |
 | `recon` | `simple.recon` | Subdomain enum + light port scan |
 | `osint` | `osint.run` | WHOIS + theHarvester |
-| `discover` | `discover.run` | CIDR discovery, then normal subset per host |
+| `discover` | `discover.run` | CIDR discovery (nmap host sweep: ping, ARP, common ports), then normal subset per live host |
 | `allports` | `simple.allports` | naabu all ports → nmap (or nmap `-p-`), then web on every HTTP(S) port |
 | `ports-only` | `simple.ports_only` | Full port scan, no follow-on plugins |
 | `ports-quick` | `simple.ports_quick` | Light port scan only |

@@ -1,3 +1,4 @@
+import ipaddress
 import os
 import uuid
 from dataclasses import dataclass, field
@@ -12,6 +13,14 @@ def normalize_workspace_name(name: str) -> str:
     return normalize_workspace_alias(name)
 
 
+def _is_network(target: str) -> bool:
+    try:
+        ipaddress.ip_network(target, strict=False)
+    except ValueError:
+        return False
+    return "/" in target
+
+
 @dataclass
 class ScanContext:
     install_dir: Path
@@ -23,7 +32,9 @@ class ScanContext:
     scan_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
     def __post_init__(self) -> None:
-        self.target = self.target.strip().lower().replace("https://", "").replace("http://", "").split("/")[0]
+        target = self.target.strip().lower().replace("https://", "").replace("http://", "")
+        # discover takes an address range; for every other mode "/..." is a URL path.
+        self.target = target if self.mode == "discover" and _is_network(target) else target.split("/")[0]
         if not self.workspace or not str(self.workspace).strip():
             raise ValueError("workspace required")
         self.workspace = normalize_workspace_name(self.workspace)

@@ -16,15 +16,16 @@
         <span class="field-hint">Letters, digits, . _ - only</span>
       </label>
       <label>Target<input name="target" required placeholder="example.com"></label>
-      <label>Mode
-        <select name="mode" id="scan-mode"></select>
-      </label>
+      <div id="goal-picker" class="goal-picker"></div>
       <label>Priority
         <input name="priority" type="number" value="100" min="1" max="9999">
         <span class="field-hint">Lower runs sooner</span>
       </label>
-      <fieldset class="scan-options-fieldset">
-        <legend>Scan options</legend>
+      <fieldset id="advanced-scan" class="scan-options-fieldset">
+        <legend>Mode and options</legend>
+        <label>Mode
+          <select name="mode" id="scan-mode"></select>
+        </label>
         <div id="scan-options"></div>
       </fieldset>
       <button type="submit">Enqueue</button>
@@ -55,11 +56,12 @@
     <p id="error" class="error"></p>
   </main>
   <script src="/static/app.js"></script>
+  <script src="/static/guide.js"></script>
   <script src="/static/jobs.js"></script>
   <script>
     const {
       api, renderNav, validateWorkspaceAlias, sanitizeWorkspaceAlias,
-      scanOptionsFromForm, renderScanOptions, fillModeSelect,
+      renderScanOptions, fillModeSelect,
     } = KitelonUI;
     const { syncJobsTable } = KitelonJobs;
 
@@ -76,10 +78,19 @@
       document.getElementById("error").textContent = message || "";
     }
 
+    let guide = null;
+
     async function loadScanConfig() {
       const cfg = await api("/api/v1/scan-config");
       fillModeSelect(document.getElementById("scan-mode"), cfg.modes);
       renderScanOptions(document.getElementById("scan-options"), cfg.options, "job");
+      guide = KitelonGuide.bind({
+        form: document.getElementById("enqueue"),
+        container: document.getElementById("goal-picker"),
+        advanced: document.getElementById("advanced-scan"),
+        goals: cfg.goals,
+        confirmLabel: "Queue this scan",
+      });
     }
 
     async function loadJobs() {
@@ -98,16 +109,18 @@
       const fd = new FormData(ev.target);
       try {
         const workspace = workspaceFromForm(fd);
-        const options = scanOptionsFromForm(ev.target);
+        showError("");
+        const scan = await guide.prepare(workspace);
+        if (!scan) return;
         await api("/api/v1/jobs", {
           method: "POST",
           body: JSON.stringify({
             job_type: "scan",
             workspace,
-            target: fd.get("target"),
-            mode: fd.get("mode"),
+            target: scan.target,
+            mode: scan.mode,
             priority: parseInt(fd.get("priority"), 10) || 100,
-            options,
+            options: scan.options,
             created_by: "web-ui",
           }),
         });

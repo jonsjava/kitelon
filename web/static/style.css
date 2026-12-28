@@ -449,3 +449,16 @@ button.btn-sm {
 }
 .error { color: var(--accent); }
 .empty { color: var(--muted); padding: 1rem 0; }
+[hidden] { display: none !important; }
+.goal-picker { display: grid; gap: .75rem; }
+.goal-picker, .goal-picker > label, .plan-box, #advanced-scan { min-width: 0; }
+.goal-picker select, #advanced-scan select { width: 100%; min-width: 0; }
+.plan-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .75rem 1rem;
+  font-size: .85rem;
+}
+.plan-box h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.plan-box ul { margin: .5rem 0; padding-left: 1.1rem; }
+.plan-box code { overflow-wrap: anywhere; }
