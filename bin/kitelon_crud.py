@@ -297,6 +297,7 @@ def main() -> None:
     p = ws_sub.add_parser("update")
     p.add_argument("alias")
     p.add_argument("--rename", help="New workspace alias")
+    p.add_argument("--json", action="store_true")
 
     p = ws_sub.add_parser("rename-host")
     p.add_argument("alias")

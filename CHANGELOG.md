@@ -2,6 +2,19 @@
 
 All notable changes to Kitelon are documented here.
 
+## [Unreleased]
+
+### Fixed
+- SSL/TLS findings were added again every time reports were generated, so counts kept growing. Each report run now replaces them. To clear existing duplicates, re-import the workspace (`kitelon -w WORKSPACE --reimport`).
+- Downloading a workspace PDF before its report existed said "queued job #N", but no job was queued.
+- `kitelon workspaces update ALIAS --rename NEW` renamed the workspace and then crashed. It also accepts `--json` now.
+- Renaming a host left its services, technologies, web endpoints and URLs under the old name.
+- testssl severities outside the usual list (such as `warned`) were stored as UNKNOWN.
+- `kitelon-cli`: Tab after `workspace show` offers workspace names, then what to show.
+
+### CI
+- Tests run against a real PostgreSQL, the REST API, the console and every scan mode (with stand-ins for the external tools). CI fails below 85% line coverage of `bin/`. `bin/zap-scan.py`, a third-party sample, isn't counted.
+
 ## [0.8.0] - 2026-12-28
 
 ### Pick a scan by goal

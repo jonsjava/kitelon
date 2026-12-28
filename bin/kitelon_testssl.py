@@ -70,15 +70,16 @@ def _map_testssl_severity(raw: str) -> str:
     upper = text.upper()
     if upper in TESTSSL_SEVERITY_MAP:
         return TESTSSL_SEVERITY_MAP[upper]
-    if "not ok" in text.lower():
+    lower = text.lower()
+    if "not ok" in lower:
         return "HIGH"
-    if "critical" in upper:
+    if "critical" in lower:
         return "CRITICAL"
-    if "high" in upper:
+    if "high" in lower:
         return "HIGH"
-    if "medium" in upper:
+    if "medium" in lower:
         return "MEDIUM"
-    if "low" in upper or "warn" in upper:
+    if "low" in lower or "warn" in lower:
         return "LOW"
     return normalize_severity(text)
 
@@ -629,7 +630,8 @@ def import_testssl_scan(
 def import_testssl_findings(conn: Any, workspace_id: int, loot_dir: Path) -> int:
     count = 0
     for scan in load_testssl_scans(loot_dir):
-        count += import_testssl_scan(conn, workspace_id, scan, replace=False)
+        # Report generation runs this again after an import, so replace, don't add.
+        count += import_testssl_scan(conn, workspace_id, scan, replace=True)
     return count
 
 

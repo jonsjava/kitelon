@@ -755,13 +755,11 @@ def rename_host(
         "UPDATE hosts SET hostname = %s WHERE workspace_id = %s AND hostname = %s",
         (new_hostname, workspace_id, old_hostname),
     )
-    conn.execute(
-        """
-        UPDATE vulnerabilities SET hostname = %s
-        WHERE workspace_id = %s AND hostname = %s
-        """,
-        (new_hostname, workspace_id, old_hostname),
-    )
+    for table in ("vulnerabilities", "services", "web_endpoints", "discovered_urls", "technologies"):
+        conn.execute(
+            f"UPDATE {table} SET hostname = %s WHERE workspace_id = %s AND hostname = %s",
+            (new_hostname, workspace_id, old_hostname),
+        )
     conn.execute(
         """
         UPDATE domains SET fqdn = %s

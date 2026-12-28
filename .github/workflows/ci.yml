@@ -19,6 +19,16 @@ jobs:
       matrix:
         # 3.12: the main Docker image (Ubuntu 24.04). 3.13: the dev image and newer distros.
         python-version: ["3.12", "3.13"]
+    services:
+      # tests/conftest.py creates and drops its own database here.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: kitelon
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@v5
 
@@ -32,10 +42,12 @@ jobs:
       - name: Run ruff
         run: ruff check --output-format github .
 
-      - name: Run pytest
-        run: pytest tests/ -q
+      - name: Run pytest (fails below 85% line coverage)
+        run: pytest tests/ -q --cov --cov-report=term-missing:skip-covered --cov-fail-under=85
         env:
           LOG_DIR: /tmp/kitelon-test-logs
+          KITELON_TEST_DB_URL: postgresql://postgres:kitelon@127.0.0.1:5432/postgres
+          KITELON_REQUIRE_TEST_DB: "1"
 
   # Branch protection requires a check named "test"; matrix jobs get other names.
   test:
